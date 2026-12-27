@@ -1,0 +1,50 @@
+name: Bug report
+description: The page showed a wrong result, failed to load a contract, or broke
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. The module you pick below is added as a `module:*` label automatically.
+        If the *verdict* is wrong (a breaking upgrade reported as compatible, or the reverse), please report it on [sorograft](https://github.com/sorograft-labs/sorograft/issues/new/choose): the rules live there.
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options:
+        - "module:engine — sorograft compiled for the browser, ledger keys (engine/)"
+        - "module:rpc — fetching contracts over Stellar RPC (web/src/rpc.ts)"
+        - "module:ui — inputs, layout, styles (web/index.html, main.ts, style.css)"
+        - "module:report — verdict and findings table (web/src/render.ts)"
+        - "module:dx — docs, CI, deploy, fixtures (docs/, scripts/, .github/)"
+        - "Not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Steps, and any error the page showed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+  - type: input
+    id: contract
+    attributes:
+      label: Contract ID and network (if you fetched one)
+  - type: checkboxes
+    id: conduct
+    attributes:
+      label: Code of Conduct
+      options:
+        - label: I agree to follow this project's [Code of Conduct](https://github.com/sorograft-labs/sorograft-web/blob/main/CODE_OF_CONDUCT.md).
+          required: true

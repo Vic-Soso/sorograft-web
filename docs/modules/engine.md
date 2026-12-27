@@ -1,0 +1,17 @@
+# Module: engine
+
+**Code:** `engine/`. **Label:** `module:engine`
+
+A Rust `cdylib` built for `wasm32-unknown-unknown`. It depends on the sorograft library at a pinned commit (`engine/Cargo.toml`), and adds no rules of its own: checks belong in sorograft, so the CLI and the web app always agree.
+
+Calling convention (see the top of `engine/src/lib.rs`): JS allocates with `sg_alloc`, copies its input, calls a function, and reads the result from `sg_out`. A non-negative return is the result length; a negative return `-n` is an `n`-byte error message.
+
+| Export | Input | Output |
+|---|---|---|
+| `sg_check` | two wasm builds | sorograft JSON report |
+| `sg_inspect` | one wasm | the `Interface` as JSON |
+| `sg_instance_key` | contract ID (`C...`) | base64 `LedgerKey` of its instance |
+| `sg_code_key` | base64 instance `LedgerEntryData` | base64 `LedgerKey` of its code |
+| `sg_code_wasm` | base64 code `LedgerEntryData` | the wasm bytes |
+
+Each export wraps a plain Rust function (`check`, `inspect`, `instance_key`, `code_key`, `code_wasm`) with native unit tests.

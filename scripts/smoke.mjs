@@ -1,0 +1,35 @@
+// Loads the built engine with Node and checks it gives the expected verdicts
+// on the example contracts. Usage: node scripts/smoke.mjs <engine.wasm> <fixtures dir>
+import fs from "node:fs";
+import path from "node:path";
+
+const [enginePath, dir] = process.argv.slice(2);
+const { instance } = await WebAssembly.instantiate(fs.readFileSync(enginePath), {});
+const e = instance.exports;
+
+function check(oldFile, newFile) {
+  const put = (buf) => {
+    const p = e.sg_alloc(buf.length);
+    new Uint8Array(e.memory.buffer, p, buf.length).set(buf);
+    return [p, buf.length];
+  };
+  const a = put(fs.readFileSync(path.join(dir, oldFile)));
+  const b = put(fs.readFileSync(path.join(dir, newFile)));
+  const n = e.sg_check(...a, ...b);
+  const out = new TextDecoder().decode(new Uint8Array(e.memory.buffer, e.sg_out(), Math.abs(n)));
+  if (n < 0) throw new Error(out);
+  return JSON.parse(out).verdict;
+}
+
+const cases = [
+  ["vault-v1.wasm", "vault-v2-safe.wasm", "compatible"],
+  ["vault-v1.wasm", "vault-v2-breaking.wasm", "breaking"],
+];
+for (const [o, n, want] of cases) {
+  const got = check(o, n);
+  console.log(`${o} -> ${n}: ${got}`);
+  if (got !== want) {
+    console.error(`expected ${want}`);
+    process.exit(1);
+  }
+}

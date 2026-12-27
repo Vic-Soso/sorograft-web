@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>sorograft web</title>
+    <meta name="description" content="Check a Soroban contract upgrade for breaking storage, interface and event changes, in your browser." />
+  </head>
+  <body>
+    <header>
+      <h1>sorograft</h1>
+      <p class="tagline">Will this Soroban upgrade break the deployed contract? Compare the build that is live with the one that will replace it.</p>
+      <p class="privacy">Everything runs in your browser. Files never leave your machine; contract IDs are looked up directly on the RPC you choose.</p>
+    </header>
+
+    <main>
+      <section class="inputs">
+        <div class="panel" id="old-panel">
+          <h2>Deployed build</h2>
+          <label class="drop">
+            <input type="file" id="old-file" accept=".wasm,application/wasm" />
+            <span>Drop a <code>.wasm</code> here or choose a file</span>
+          </label>
+          <form id="old-fetch" class="fetch">
+            <span class="or">or fetch it by contract ID</span>
+            <input id="old-id" placeholder="C…" spellcheck="false" autocomplete="off" aria-label="Deployed contract ID" />
+            <div class="row">
+              <select id="old-net" aria-label="Network">
+                <option value="testnet">Testnet</option>
+                <option value="custom">Custom RPC URL</option>
+              </select>
+              <button type="submit">Fetch</button>
+            </div>
+            <input id="old-rpc" placeholder="https://your-rpc.example" hidden aria-label="RPC URL" />
+          </form>
+          <p class="status" id="old-status" aria-live="polite"></p>
+        </div>
+
+        <div class="panel" id="new-panel">
+          <h2>New build</h2>
+          <label class="drop">
+            <input type="file" id="new-file" accept=".wasm,application/wasm" />
+            <span>Drop a <code>.wasm</code> here or choose a file</span>
+          </label>
+          <form id="new-fetch" class="fetch">
+            <span class="or">or fetch it by contract ID</span>
+            <input id="new-id" placeholder="C…" spellcheck="false" autocomplete="off" aria-label="New contract ID" />
+            <div class="row">
+              <select id="new-net" aria-label="Network">
+                <option value="testnet">Testnet</option>
+                <option value="custom">Custom RPC URL</option>
+              </select>
+              <button type="submit">Fetch</button>
+            </div>
+            <input id="new-rpc" placeholder="https://your-rpc.example" hidden aria-label="RPC URL" />
+          </form>
+          <p class="status" id="new-status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="examples">
+        <span>No contract handy? Try the example vault:</span>
+        <button type="button" data-example="vault-v2-safe">Safe upgrade</button>
+        <button type="button" data-example="vault-v2-breaking">Breaking upgrade</button>
+      </section>
+
+      <section class="controls">
+        <label><input type="checkbox" id="show-info" /> Show additions</label>
+        <button type="button" id="download" hidden>Download JSON report</button>
+      </section>
+
+      <section id="result" aria-live="polite"></section>
+    </main>
+
+    <footer>
+      <a href="https://github.com/sorograft-labs/sorograft">sorograft CLI</a> ·
+      <a href="https://github.com/sorograft-labs/sorograft/blob/main/docs/rules.md">Rules</a> ·
+      <a href="https://github.com/sorograft-labs/sorograft/blob/main/docs/limitations.md">Limitations</a> ·
+      <a href="https://github.com/sorograft-labs/sorograft-web">Source</a>
+    </footer>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

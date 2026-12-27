@@ -1,0 +1,226 @@
+//! sorograft for the browser.
+//!
+//! The web app loads this crate as a plain WebAssembly module, with no
+//! wasm-bindgen and no JavaScript glue package. Every export has a C ABI:
+//!
+//! 1. JS asks for memory with [`sg_alloc`] and copies its input there.
+//! 2. JS calls a function. A non-negative return is the length of the
+//!    result; a negative return `-n` means the result is an error message of
+//!    `n` bytes.
+//! 3. JS reads the result from [`sg_out`] and frees its inputs with
+//!    [`sg_free`].
+//!
+//! The logic lives in plain Rust functions ([`check`], [`inspect`],
+//! [`instance_key`], [`code_key`], [`code_wasm`]) so it can be unit-tested
+//! natively.
+
+use std::alloc::{alloc, dealloc, Layout};
+use std::cell::RefCell;
+use std::str::FromStr;
+
+use stellar_xdr::{
+    ContractDataDurability, ContractExecutable, ContractId, LedgerEntryData, LedgerKey,
+    LedgerKeyContractCode, LedgerKeyContractData, Limits, ReadXdr, ScAddress, ScVal, WriteXdr,
+};
+
+/// Compares two contract builds and returns sorograft's JSON report.
+pub fn check(old: &[u8], new: &[u8]) -> Result<Vec<u8>, String> {
+    let old = sorograft::spec::from_wasm(old).map_err(|e| format!("deployed build: {e}"))?;
+    let new = sorograft::spec::from_wasm(new).map_err(|e| format!("new build: {e}"))?;
+    Ok(sorograft::report::json(&sorograft::compare::compare(&old, &new)).into_bytes())
+}
+
+/// The interface sorograft reads from one build, as JSON.
+pub fn inspect(wasm: &[u8]) -> Result<Vec<u8>, String> {
+    let iface = sorograft::spec::from_wasm(wasm)?;
+    serde_json::to_vec(&iface).map_err(|e| e.to_string())
+}
+
+/// The base64 `LedgerKey` of a contract's instance entry, for the RPC
+/// `getLedgerEntries` method.
+pub fn instance_key(contract_id: &str) -> Result<Vec<u8>, String> {
+    let id = ContractId::from_str(contract_id.trim())
+        .map_err(|_| format!("`{contract_id}` is not a contract ID (C...)"))?;
+    let key = LedgerKey::ContractData(LedgerKeyContractData {
+        contract: ScAddress::Contract(id),
+        key: ScVal::LedgerKeyContractInstance,
+        durability: ContractDataDurability::Persistent,
+    });
+    key.to_xdr_base64(Limits::none())
+        .map(String::into_bytes)
+        .map_err(|e| e.to_string())
+}
+
+/// Given the base64 `LedgerEntryData` of a contract instance (the `xdr`
+/// field `getLedgerEntries` returns), the base64 `LedgerKey` of its code.
+pub fn code_key(instance_entry: &str) -> Result<Vec<u8>, String> {
+    let data = LedgerEntryData::from_xdr_base64(instance_entry.trim(), Limits::len(1 << 20))
+        .map_err(|e| format!("reading the contract instance: {e}"))?;
+    let LedgerEntryData::ContractData(d) = data else {
+        return Err("the RPC returned something other than a contract instance".into());
+    };
+    let ScVal::ContractInstance(instance) = d.val else {
+        return Err("the RPC returned something other than a contract instance".into());
+    };
+    let hash = match instance.executable {
+        ContractExecutable::Wasm(hash) => hash,
+        ContractExecutable::StellarAsset => {
+            return Err("this is a Stellar Asset Contract: it has no wasm of its own".into())
+        }
+        ContractExecutable::ExternalRef(_) => {
+            return Err(
+                "this contract's code is an external reference, not wasm sorograft can read".into(),
+            )
+        }
+    };
+    LedgerKey::ContractCode(LedgerKeyContractCode { hash })
+        .to_xdr_base64(Limits::none())
+        .map(String::into_bytes)
+        .map_err(|e| e.to_string())
+}
+
+/// Given the base64 `LedgerEntryData` of a contract code entry, the wasm.
+pub fn code_wasm(code_entry: &str) -> Result<Vec<u8>, String> {
+    let data = LedgerEntryData::from_xdr_base64(code_entry.trim(), Limits::len(1 << 26))
+        .map_err(|e| format!("reading the contract code: {e}"))?;
+    match data {
+        LedgerEntryData::ContractCode(c) => Ok(c.code.to_vec()),
+        _ => Err("the RPC returned something other than contract code".into()),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// C ABI for the browser.
+
+thread_local! {
+    static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
+
+fn finish(result: Result<Vec<u8>, String>) -> isize {
+    let (bytes, ok) = match result {
+        Ok(b) => (b, true),
+        Err(e) => (e.into_bytes(), false),
+    };
+    let len = bytes.len() as isize;
+    OUT.with(|o| *o.borrow_mut() = bytes);
+    if ok {
+        len
+    } else {
+        -len
+    }
+}
+
+/// # Safety
+/// `ptr..ptr+len` must be memory from [`sg_alloc`] that the caller filled.
+unsafe fn bytes<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
+    if len == 0 {
+        &[]
+    } else {
+        std::slice::from_raw_parts(ptr, len)
+    }
+}
+
+/// Allocates `len` bytes for the caller to write an input into.
+#[no_mangle]
+pub extern "C" fn sg_alloc(len: usize) -> *mut u8 {
+    // SAFETY: the layout has a non-zero size.
+    unsafe { alloc(Layout::from_size_align(len.max(1), 1).expect("layout")) }
+}
+
+/// Frees memory from [`sg_alloc`].
+///
+/// # Safety
+/// `ptr` and `len` must come from one [`sg_alloc`] call.
+#[no_mangle]
+pub unsafe extern "C" fn sg_free(ptr: *mut u8, len: usize) {
+    dealloc(ptr, Layout::from_size_align(len.max(1), 1).expect("layout"))
+}
+
+/// The last result. Valid until the next call.
+#[no_mangle]
+pub extern "C" fn sg_out() -> *const u8 {
+    OUT.with(|o| o.borrow().as_ptr())
+}
+
+/// # Safety
+/// Both ranges must be filled [`sg_alloc`] memory.
+#[no_mangle]
+pub unsafe extern "C" fn sg_check(a: *const u8, al: usize, b: *const u8, bl: usize) -> isize {
+    finish(check(bytes(a, al), bytes(b, bl)))
+}
+
+/// # Safety
+/// The range must be filled [`sg_alloc`] memory.
+#[no_mangle]
+pub unsafe extern "C" fn sg_inspect(a: *const u8, al: usize) -> isize {
+    finish(inspect(bytes(a, al)))
+}
+
+unsafe fn text<'a>(ptr: *const u8, len: usize) -> Result<&'a str, String> {
+    std::str::from_utf8(bytes(ptr, len)).map_err(|e| e.to_string())
+}
+
+/// # Safety
+/// The range must be filled [`sg_alloc`] memory holding UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn sg_instance_key(a: *const u8, al: usize) -> isize {
+    finish(text(a, al).and_then(instance_key))
+}
+
+/// # Safety
+/// The range must be filled [`sg_alloc`] memory holding UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn sg_code_key(a: *const u8, al: usize) -> isize {
+    finish(text(a, al).and_then(code_key))
+}
+
+/// # Safety
+/// The range must be filled [`sg_alloc`] memory holding UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn sg_code_wasm(a: *const u8, al: usize) -> isize {
+    finish(text(a, al).and_then(code_wasm))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FIX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/");
+
+    fn fixture(name: &str) -> Vec<u8> {
+        std::fs::read(format!("{FIX}{name}")).unwrap()
+    }
+
+    #[test]
+    fn check_reports_breaking_changes() {
+        let out = check(
+            &fixture("vault-v1.wasm"),
+            &fixture("vault-v2-breaking.wasm"),
+        )
+        .unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&out).unwrap();
+        assert_eq!(v["verdict"], "breaking");
+    }
+
+    #[test]
+    fn check_names_the_bad_input() {
+        let err = check(b"nope", &fixture("vault-v1.wasm")).unwrap_err();
+        assert!(err.starts_with("deployed build"), "{err}");
+    }
+
+    #[test]
+    fn instance_key_round_trips() {
+        // The native USDC-style example ID from the Stellar docs is not needed:
+        // any valid C... strkey works. This is the all-zero contract.
+        let id = stellar_xdr::ContractId(stellar_xdr::Hash([0; 32])).to_string();
+        let key = String::from_utf8(instance_key(&id).unwrap()).unwrap();
+        let parsed = LedgerKey::from_xdr_base64(&key, Limits::none()).unwrap();
+        assert!(matches!(parsed, LedgerKey::ContractData(_)));
+        assert!(instance_key("GABC").is_err());
+    }
+
+    #[test]
+    fn code_wasm_rejects_non_code() {
+        assert!(code_wasm("AAAA").is_err());
+    }
+}
