@@ -8,10 +8,25 @@ export const NETWORKS: Record<string, string> = {
   testnet: "https://soroban-testnet.stellar.org",
 };
 
-async function getLedgerEntry(rpcUrl: string, key: string): Promise<string> {
-  let res: Response;
+/** Statuses worth one more try: rate limited, or a proxy in trouble. */
+const TRANSIENT = new Set([429, 502, 503, 504]);
+
+/**
+ * How long to wait before retrying, in ms: the server's `Retry-After`
+ * (seconds, or an HTTP date) when present, capped at 5 s, otherwise 1 s.
+ */
+export function retryDelay(retryAfter: string | null, now = Date.now()): number {
+  if (retryAfter) {
+    const secs = Number(retryAfter);
+    const ms = Number.isFinite(secs) ? secs * 1000 : Date.parse(retryAfter) - now;
+    if (Number.isFinite(ms)) return Math.min(Math.max(ms, 0), 5000);
+  }
+  return 1000;
+}
+
+async function post(rpcUrl: string, key: string): Promise<Response> {
   try {
-    res = await fetch(rpcUrl, {
+    return await fetch(rpcUrl, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLedgerEntries", params: { keys: [key] } }),
@@ -19,7 +34,15 @@ async function getLedgerEntry(rpcUrl: string, key: string): Promise<string> {
   } catch {
     throw new Error(`could not reach ${rpcUrl} (offline, or the server does not allow browser requests)`);
   }
-  if (!res.ok) throw new Error(`${rpcUrl} answered ${res.status}`);
+}
+
+async function getLedgerEntry(rpcUrl: string, key: string): Promise<string> {
+  let res = await post(rpcUrl, key);
+  if (TRANSIENT.has(res.status)) {
+    await new Promise((r) => setTimeout(r, retryDelay(res.headers.get("retry-after"))));
+    res = await post(rpcUrl, key);
+  }
+  if (!res.ok) throw new Error(`${rpcUrl} answered ${res.status}${TRANSIENT.has(res.status) ? " twice" : ""}`);
   const body = (await res.json()) as {
     result?: { entries?: { xdr: string }[] };
     error?: { message?: string };
