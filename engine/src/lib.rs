@@ -44,6 +44,29 @@ pub fn check(old: &[u8], new: &[u8]) -> Result<Vec<u8>, String> {
     Ok(sorograft::report::json(&sorograft::compare::compare(&old, &new)).into_bytes())
 }
 
+/// A contract spec given as base64 XDR (what explorers and
+/// `stellar contract info interface --output xdr-base64` print), as an
+/// interface. There is no wasm, so the soroban-sdk version is unknown.
+fn read_spec(side: &str, b64: &[u8]) -> Result<sorograft::model::Interface, String> {
+    let trimmed: Vec<u8> = b64
+        .iter()
+        .copied()
+        .filter(|b| !b.is_ascii_whitespace())
+        .collect();
+    let entries = soroban_spec::read::parse_base64(&trimmed)
+        .map_err(|e| format!("{side}: not a base64 contract spec ({e})"))?;
+    Ok(sorograft::spec::from_entries(&entries))
+}
+
+/// [`check`] for two base64 contract specs instead of two wasm builds.
+/// Without the wasm the SDK version is unknown, so struct rules assume
+/// the strict (pre-29) decoding.
+pub fn check_specs(old_b64: &[u8], new_b64: &[u8]) -> Result<Vec<u8>, String> {
+    let old = read_spec("deployed spec", old_b64)?;
+    let new = read_spec("new spec", new_b64)?;
+    Ok(sorograft::report::json(&sorograft::compare::compare(&old, &new)).into_bytes())
+}
+
 /// How the build's spec may have been shaken (types it doesn't use
 /// removed), from its `contractmetav0` entries, as soroban-spec decides:
 /// `"references"` (soroban-sdk 30 and later), `"markers"` or `"none"`.
@@ -231,6 +254,13 @@ unsafe fn text<'a>(ptr: *const u8, len: usize) -> Result<&'a str, String> {
 }
 
 /// # Safety
+/// Both ranges must be filled [`sg_alloc`] memory.
+#[no_mangle]
+pub unsafe extern "C" fn sg_check_specs(a: *const u8, al: usize, b: *const u8, bl: usize) -> isize {
+    finish(check_specs(bytes(a, al), bytes(b, bl)))
+}
+
+/// # Safety
 /// The range must be filled [`sg_alloc`] memory holding UTF-8.
 #[no_mangle]
 pub unsafe extern "C" fn sg_instance_key(a: *const u8, al: usize) -> isize {
@@ -334,5 +364,32 @@ mod tests {
         let v: serde_json::Value = serde_json::from_slice(&out).unwrap();
         assert_eq!(v["spec_shaking"], "references");
         assert!(v["functions"].is_object());
+    }
+
+    #[test]
+    fn check_specs_matches_check() {
+        let spec = |name: &str| {
+            soroban_spec::read::base64_from_wasm(&fixture(name))
+                .unwrap()
+                .into_bytes()
+        };
+        let report = |out: Vec<u8>| -> serde_json::Value { serde_json::from_slice(&out).unwrap() };
+        let r =
+            report(check_specs(&spec("vault-v1.wasm"), &spec("vault-v2-breaking.wasm")).unwrap());
+        assert_eq!(r["verdict"], "breaking");
+        let w = report(
+            check(
+                &fixture("vault-v1.wasm"),
+                &fixture("vault-v2-breaking.wasm"),
+            )
+            .unwrap(),
+        );
+        assert_eq!(r["breaking"], w["breaking"]);
+        let mut wrapped = spec("vault-v1.wasm");
+        wrapped.insert(10, b'\n');
+        assert!(check_specs(&wrapped, &spec("vault-v2-safe.wasm")).is_ok());
+        assert!(check_specs(b"not base64!", &spec("vault-v1.wasm"))
+            .unwrap_err()
+            .starts_with("deployed spec:"));
     }
 }
