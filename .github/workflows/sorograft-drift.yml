@@ -1,0 +1,40 @@
+name: sorograft drift
+
+# Weekly: if sorograft's main has moved past the commit the engine pins,
+# open (or update) one issue listing the new commits. Never opens a PR.
+on:
+  schedule:
+    - cron: "0 5 * * 1" # Mondays 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  drift:
+    name: compare pinned sorograft with main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open or update the drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set +e
+          body=$(bash .github/scripts/sorograft-drift.sh)
+          status=$?
+          set -e
+          if [ "$status" = 3 ]; then exit 0; fi
+          if [ "$status" != 0 ]; then exit "$status"; fi
+          title="sorograft main has moved past the pinned rev"
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body "$body"
+            echo "updated #$existing"
+          else
+            gh issue create --title "$title" --body "$body" --label "module:dx"
+          fi
