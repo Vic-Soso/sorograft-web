@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Example vault contracts and `#example=safe|breaking` deep links.
 - Fetch a build by its wasm hash, for code installed by an upgrade proposal but not used by any contract yet (#16).
 - A fetched build's status shows its wasm hash; hover for the full hash (#20).
+- The status names the RPC host while fetching and after a fetch (#24).
 
 ### Changed
 

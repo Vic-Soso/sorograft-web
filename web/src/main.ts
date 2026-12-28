@@ -1,6 +1,6 @@
 import "./style.css";
 import { Engine, MAX_WASM_BYTES, type Report } from "./engine";
-import { NETWORKS, fetchWasm, isWasmHash } from "./rpc";
+import { NETWORKS, fetchWasm, isWasmHash, rpcHost } from "./rpc";
 import { renderEmptyState, renderError, renderReport } from "./render";
 
 type Side = "old" | "new";
@@ -47,6 +47,7 @@ export function normaliseContractId(raw: string): string {
 /** Extra facts about a fetched build, shown after its size. */
 interface Detail {
   hash?: string;
+  host?: string;
 }
 
 function setBuild(side: Side, bytes: Uint8Array, label: string, detail: Detail = {}): void {
@@ -59,6 +60,7 @@ function setBuild(side: Side, bytes: Uint8Array, label: string, detail: Detail =
   const status = $(`#${side}-status`);
   const parts = [label, `${(bytes.length / 1024).toFixed(1)} KB`];
   if (detail.hash) parts.push(`wasm ${detail.hash.slice(0, 12)}…`);
+  if (detail.host) parts.push(`from ${detail.host}`);
   status.textContent = parts.join(" · ");
   // The full hash, to compare with an explorer or an upgrade proposal.
   status.title = detail.hash ? `wasm hash ${detail.hash}` : "";
@@ -115,8 +117,9 @@ function wireSide(side: Side): void {
     try {
       const engine = await enginePromise;
       const what = isWasmHash(id) ? `code ${id.slice(0, 8)}…` : `${id.slice(0, 6)}…${id.slice(-4)}`;
+      status.textContent = `Fetching from ${rpcHost(rpc)}…`;
       const fetched = await fetchWasm(engine, id, rpc);
-      setBuild(side, fetched.wasm, `${what} (${net})`, { hash: fetched.hash });
+      setBuild(side, fetched.wasm, `${what} (${net})`, { hash: fetched.hash, host: fetched.host });
     } catch (err) {
       status.textContent = (err as Error).message;
     }
