@@ -51,3 +51,7 @@ Start PR titles with the module: `ui: ...`.
 ## Security
 
 Read [SECURITY.md](SECURITY.md). Keep PRs to the files the issue needs; never add editor config, install scripts, or binaries outside `fixtures/`.
+
+## Bumping sorograft
+
+The engine pins sorograft by commit in `engine/Cargo.toml`. A weekly workflow opens an issue when sorograft's `main` moves past it (see [docs/modules/dx.md](docs/modules/dx.md#keeping-sorograft-current)). To bump: set the new 40-character `rev`, run `cargo update --manifest-path engine/Cargo.toml -p sorograft`, check sorograft's CHANGELOG for report changes, and update `web/src/engine.ts` types if the JSON changed. The malware guard only accepts sorograft pinned by a full `rev`.
