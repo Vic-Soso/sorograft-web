@@ -146,6 +146,13 @@ button:disabled { opacity: 0.5; cursor: progress; filter: none; }
 .rule a { color: var(--accent); font-family: ui-monospace, Menlo, monospace; }
 .subject code { font-family: ui-monospace, Menlo, monospace; overflow-wrap: break-word; }
 .msg { min-width: 14em; }
+.more { width: 1%; }
+.why { padding: 2px 10px; font-size: 0.8rem; background: transparent; color: var(--accent); white-space: nowrap; }
+.explanation td { background: var(--bg, transparent); color: var(--muted); font-size: 0.88rem; padding: 4px 16px 14px; }
+.explanation h4 { margin: 8px 0 6px; color: var(--text, inherit); font-size: 0.9rem; }
+.explanation p, .explanation ul { margin: 0 0 8px; max-width: 60em; }
+.explanation code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; }
+.explanation a { color: var(--accent); }
 
 .interfaces { margin-top: 16px; }
 .interfaces summary { cursor: pointer; color: var(--accent); font-weight: 600; width: fit-content; }

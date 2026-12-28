@@ -22,7 +22,16 @@ function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
-export function renderReport(target: HTMLElement, report: Report, builds: { old: Interface; new: Interface }, showInfo: boolean): void {
+/** Looks up a rule's documentation (Markdown), e.g. `engine.explain`. */
+export type Explain = (rule: string) => string | null;
+
+export function renderReport(
+  target: HTMLElement,
+  report: Report,
+  builds: { old: Interface; new: Interface },
+  showInfo: boolean,
+  explain: Explain = () => null,
+): void {
   target.replaceChildren();
 
   const banner = el("div", `verdict verdict-${report.verdict}`);
@@ -31,15 +40,15 @@ export function renderReport(target: HTMLElement, report: Report, builds: { old:
     el("span", "counts", `${report.breaking} breaking · ${plural(report.warnings, "warning")} · ${report.info} info`),
   );
   // Opens the severity legend that sits just above the result.
-  const explain = el("button", "explain", "What does this mean?");
-  explain.type = "button";
-  explain.addEventListener("click", () => {
+  const legendButton = el("button", "explain", "What does this mean?");
+  legendButton.type = "button";
+  legendButton.addEventListener("click", () => {
     const legend = document.querySelector<HTMLDetailsElement>("#legend");
     if (!legend) return;
     legend.open = true;
     legend.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
-  banner.append(explain);
+  banner.append(legendButton);
   target.append(banner);
 
   const sdk = (i: Interface) => (i.sdk_version ?? "not recorded").split("#")[0];
@@ -68,11 +77,11 @@ export function renderReport(target: HTMLElement, report: Report, builds: { old:
 
   const table = el("table", "findings");
   const head = el("tr");
-  for (const h of ["Severity", "Rule", "Area", "Subject", "What it means"]) head.append(el("th", undefined, h));
+  for (const h of ["Severity", "Rule", "Area", "Subject", "What it means", ""]) head.append(el("th", undefined, h));
   table.append(el("thead"));
   table.tHead!.append(head);
   const body = el("tbody");
-  for (const f of shown) body.append(row(f));
+  for (const f of shown) body.append(row(f, explain));
   table.append(body);
   const wrap = el("div", "table-wrap");
   wrap.append(table);
@@ -80,7 +89,7 @@ export function renderReport(target: HTMLElement, report: Report, builds: { old:
   target.append(renderInterfaces(builds));
 }
 
-function row(f: Finding): HTMLTableRowElement {
+function row(f: Finding, explain: Explain): HTMLTableRowElement {
   const tr = el("tr", `sev-${f.severity}`);
   tr.append(el("td", "sev", f.severity));
   const rule = el("td", "rule");
@@ -95,7 +104,75 @@ function row(f: Finding): HTMLTableRowElement {
   subject.append(breakable(f.subject));
   tr.append(subject);
   tr.append(el("td", "msg", f.message));
+  const more = el("td", "more");
+  const toggle = el("button", "why", "Why?");
+  toggle.type = "button";
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.addEventListener("click", () => {
+    const next = tr.nextElementSibling;
+    if (next?.classList.contains("explanation")) {
+      next.remove();
+      toggle.setAttribute("aria-expanded", "false");
+      return;
+    }
+    const detail = el("tr", "explanation");
+    const cell = el("td");
+    cell.colSpan = 6;
+    const doc = explain(f.rule);
+    if (doc) cell.append(markdownLite(doc));
+    else cell.append(el("p", undefined, "No explanation is available for this rule."));
+    detail.append(cell);
+    tr.after(detail);
+    toggle.setAttribute("aria-expanded", "true");
+  });
+  more.append(toggle);
+  tr.append(more);
   return tr;
+}
+
+/**
+ * Renders the small Markdown subset sorograft's rules.md uses (headings,
+ * paragraphs, `-` lists, **bold**, `code`, [links](url)) as DOM nodes.
+ * Text only: nothing is parsed as HTML.
+ */
+export function markdownLite(md: string): DocumentFragment {
+  const frag = document.createDocumentFragment();
+  for (const block of md.trim().split(/\n\s*\n/)) {
+    const lines = block.split("\n");
+    if (/^#{1,6} /.test(lines[0])) {
+      frag.append(inline(el("h4"), lines[0].replace(/^#+ /, "")));
+    } else if (lines.every((l) => /^\s*- /.test(l))) {
+      const ul = el("ul");
+      for (const l of lines) ul.append(inline(el("li"), l.replace(/^\s*- /, "")));
+      frag.append(ul);
+    } else if (!lines[0].startsWith("|")) {
+      frag.append(inline(el("p"), lines.join(" ")));
+    }
+  }
+  return frag;
+}
+
+function inline<T extends HTMLElement>(target: T, text: string): T {
+  const re = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    target.append(text.slice(last, m.index));
+    if (m[1] !== undefined) target.append(el("strong", undefined, m[1]));
+    else if (m[2] !== undefined) target.append(el("code", undefined, m[2]));
+    else {
+      const href = m[4].startsWith("#") ? `${RULES}${m[4]}` : m[4];
+      if (/^https:\/\//.test(href)) {
+        const a = el("a", undefined, m[3]);
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener";
+        target.append(a);
+      } else target.append(m[3]);
+    }
+    last = m.index! + m[0].length;
+  }
+  target.append(text.slice(last));
+  return target;
 }
 
 /** A <code> for a subject like `VaultError::InsufficientBalance`, with

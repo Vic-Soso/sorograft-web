@@ -102,7 +102,9 @@ async function run(): Promise<void> {
     const old = engine.inspect("old", builds.old.bytes);
     const nw = engine.inspect("new", builds.new.bytes);
     lastReport = engine.check(builds.old.bytes, builds.new.bytes);
-    renderReport(out, lastReport, { old, new: nw }, $<HTMLInputElement>("#show-info").checked);
+    renderReport(out, lastReport, { old, new: nw }, $<HTMLInputElement>("#show-info").checked, (rule) =>
+      engine.explain(rule),
+    );
     $("#download").hidden = false;
   } catch (e) {
     lastReport = null;
