@@ -8,6 +8,27 @@ export const NETWORKS: Record<string, string> = {
   testnet: "https://soroban-testnet.stellar.org",
 };
 
+const CUSTOM_RPC_KEY = "sorograft.customRpc";
+
+/** The last custom RPC URL used, if the browser lets us remember it. */
+export function rememberedRpc(): string {
+  try {
+    return localStorage.getItem(CUSTOM_RPC_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** Remembers a custom RPC URL for the next visit; silently a no-op when
+ * storage is blocked (private windows, strict settings). */
+export function rememberRpc(url: string): void {
+  try {
+    localStorage.setItem(CUSTOM_RPC_KEY, url);
+  } catch {
+    // The page works the same without it.
+  }
+}
+
 /** Statuses worth one more try: rate limited, or a proxy in trouble. */
 const TRANSIENT = new Set([429, 502, 503, 504]);
 
