@@ -75,6 +75,9 @@ export function renderReport(
     return;
   }
 
+  const top = renderTopFinding(report, explain);
+  if (top) target.append(top);
+
   const table = el("table", "findings");
   const head = el("tr");
   for (const h of ["Severity", "Rule", "Area", "Subject", "What it means", ""]) head.append(el("th", undefined, h));
@@ -128,6 +131,30 @@ function row(f: Finding, explain: Explain): HTMLTableRowElement {
   more.append(toggle);
   tr.append(more);
   return tr;
+}
+
+/** The "**What to do:** …" paragraph of a rule's documentation, if any. */
+export function whatToDo(doc: string): string | null {
+  const para = doc.split(/\n\s*\n/).find((p) => p.startsWith("**What to do:**"));
+  return para ? para.replace("**What to do:**", "").trim() : null;
+}
+
+/**
+ * A callout for the first breaking finding (findings are sorted, worst
+ * first), with its rule's "What to do" advice, or null when nothing breaks.
+ */
+function renderTopFinding(report: Report, explain: Explain): HTMLElement | null {
+  const f = report.findings.find((x) => x.severity === "breaking" && !x.allowed);
+  if (!f) return null;
+  const box = el("aside", "top-finding");
+  box.setAttribute("aria-label", "Most important finding");
+  const head = el("p", "top-head");
+  head.append(el("strong", undefined, "Fix first: "), breakable(f.subject), ` (${f.rule}): ${f.message}`);
+  box.append(head);
+  const doc = explain(f.rule);
+  const advice = doc ? whatToDo(doc) : null;
+  if (advice) box.append(inline(el("p", "top-advice"), `What to do: ${advice}`));
+  return box;
 }
 
 /**

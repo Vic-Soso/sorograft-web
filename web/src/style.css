@@ -134,6 +134,11 @@ button:disabled { opacity: 0.5; cursor: progress; filter: none; }
 .verdict .explain { margin-left: auto; padding: 2px 10px; font-size: 0.8rem; background: transparent; color: inherit; border-color: currentColor; }
 .builds, .empty { color: var(--muted); font-size: 0.9rem; }
 
+.top-finding { border: 1px solid var(--breaking); border-left-width: 4px; border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; background: var(--surface); font-size: 0.9rem; }
+.top-finding p { margin: 0; overflow-wrap: anywhere; }
+.top-finding .top-head strong { color: var(--breaking); }
+.top-finding .top-advice { margin-top: 6px; color: var(--muted); }
+.top-finding code { font-family: ui-monospace, Menlo, monospace; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .findings { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
 .findings th, .findings td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
