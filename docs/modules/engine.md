@@ -19,3 +19,5 @@ Each export wraps a plain Rust function (`check`, `inspect`, `instance_key`, `co
 `inspect` adds `spec_shaking` to the interface JSON: `"references"` (soroban-sdk 30 and later), `"markers"` or `"none"`, from soroban-spec's `shaking::model_for_meta`. When either build may be shaken, the report says that types no function uses can't be checked and links to sorograft's limitations page.
 
 `check_specs(old_b64, new_b64)` (`engine.checkSpecs` in JS) compares two contract specs given as base64 XDR, the form explorers and `stellar contract info interface --output xdr-base64` print, when you don't have the wasm. Without a wasm the soroban-sdk version is unknown, so struct rules assume strict decoding and may report as breaking a change that soroban-sdk 29+ would read safely.
+
+Every public function has a short example in its rustdoc, run by `cargo test` as a doc test. `cargo doc --manifest-path engine/Cargo.toml --open` shows them.

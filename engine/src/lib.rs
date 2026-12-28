@@ -10,9 +10,10 @@
 //! 3. JS reads the result from [`sg_out`] and frees its inputs with
 //!    [`sg_free`].
 //!
-//! The logic lives in plain Rust functions ([`check`], [`inspect`],
-//! [`instance_key`], [`code_key`], [`code_key_from_hash`], [`code_wasm`]) so it can be unit-tested
-//! natively.
+//! The logic lives in plain Rust functions ([`check`], [`check_specs`],
+//! [`inspect`], [`spec_shaking`], [`instance_key`], [`code_key`],
+//! [`code_key_from_hash`], [`code_wasm`]) so it can be unit-tested
+//! natively; each has a doc-tested example.
 
 use std::alloc::{alloc, dealloc, Layout};
 use std::cell::RefCell;
@@ -68,6 +69,14 @@ fn read_spec(side: &str, b64: &[u8]) -> Result<sorograft::model::Interface, Stri
 /// [`check`] for two base64 contract specs instead of two wasm builds.
 /// Without the wasm the SDK version is unknown, so struct rules assume
 /// the strict (pre-29) decoding.
+///
+/// ```
+/// # let fixture = |n: &str| std::fs::read(format!("{}/../fixtures/{n}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+/// let spec = |n: &str| soroban_spec::read::base64_from_wasm(&fixture(n)).unwrap();
+/// let report = sorograft_engine::check_specs(spec("vault-v1.wasm").as_bytes(), spec("vault-v2-breaking.wasm").as_bytes()).unwrap();
+/// let report: serde_json::Value = serde_json::from_slice(&report).unwrap();
+/// assert_eq!(report["verdict"], "breaking");
+/// ```
 pub fn check_specs(old_b64: &[u8], new_b64: &[u8]) -> Result<Vec<u8>, String> {
     let old = read_spec("deployed spec", old_b64)?;
     let new = read_spec("new spec", new_b64)?;
@@ -77,6 +86,12 @@ pub fn check_specs(old_b64: &[u8], new_b64: &[u8]) -> Result<Vec<u8>, String> {
 /// How the build's spec may have been shaken (types it doesn't use
 /// removed), from its `contractmetav0` entries, as soroban-spec decides:
 /// `"references"` (soroban-sdk 30 and later), `"markers"` or `"none"`.
+///
+/// ```
+/// # let fixture = |n: &str| std::fs::read(format!("{}/../fixtures/{n}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+/// assert_eq!(sorograft_engine::spec_shaking(&fixture("vault-v1.wasm")), "references");
+/// assert_eq!(sorograft_engine::spec_shaking(b"\0asm\x01\0\0\0"), "none");
+/// ```
 pub fn spec_shaking(wasm: &[u8]) -> &'static str {
     use soroban_spec::shaking::{model_for_meta, Model, META_KEY, SDK_VERSION_META_KEY};
     use stellar_xdr::{ScMetaEntry, ScMetaV0, StringM};
