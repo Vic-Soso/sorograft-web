@@ -1,7 +1,7 @@
 import "./style.css";
-import { Engine, type Report } from "./engine";
+import { Engine, MAX_WASM_BYTES, type Report } from "./engine";
 import { NETWORKS, fetchContractWasm } from "./rpc";
-import { renderError, renderReport } from "./render";
+import { renderEmptyState, renderError, renderReport } from "./render";
 
 type Side = "old" | "new";
 
@@ -9,12 +9,45 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)
 const builds: Record<Side, { bytes: Uint8Array; label: string } | null> = { old: null, new: null };
 let lastReport: Report | null = null;
 
-const enginePromise = Engine.load().catch((e: Error) => {
-  renderError($("#result"), e.message);
-  throw e;
-});
+// Controls that need the engine stay disabled until it has loaded.
+const engineControls = () =>
+  document.querySelectorAll<HTMLButtonElement>("[data-example], .fetch button");
+engineControls().forEach((b) => (b.disabled = true));
+$("#engine-status").textContent = "Loading the sorograft engine…";
+
+const enginePromise = Engine.load().then(
+  (engine) => {
+    engineControls().forEach((b) => (b.disabled = false));
+    $("#engine-status").textContent = "";
+    return engine;
+  },
+  (e: Error) => {
+    $("#engine-status").textContent = "";
+    renderError($("#result"), e.message);
+    throw e;
+  },
+);
+
+const WASM_MAGIC = [0x00, 0x61, 0x73, 0x6d]; // "\0asm"
+
+/** Why a file can't be a contract build, or null if it might be one. */
+function rejectReason(bytes: Uint8Array): string | null {
+  if (bytes.length > MAX_WASM_BYTES) return "too large to be a Soroban contract";
+  if (bytes.length < 8 || WASM_MAGIC.some((b, i) => bytes[i] !== b)) return "not a wasm file";
+  return null;
+}
+
+/** Contract IDs are upper-case strkeys; pasted ones often carry whitespace. */
+export function normaliseContractId(raw: string): string {
+  return raw.replace(/\s+/g, "").toUpperCase();
+}
 
 function setBuild(side: Side, bytes: Uint8Array, label: string): void {
+  const reason = rejectReason(bytes);
+  if (reason) {
+    $(`#${side}-status`).textContent = `${label}: ${reason}`;
+    return;
+  }
   builds[side] = { bytes, label };
   $(`#${side}-status`).textContent = `${label} · ${(bytes.length / 1024).toFixed(1)} KB`;
   $(`#${side}-panel`).classList.add("loaded");
@@ -26,8 +59,8 @@ async function run(): Promise<void> {
   if (!builds.old || !builds.new) return;
   const engine = await enginePromise;
   try {
-    const old = engine.inspect(builds.old.bytes);
-    const nw = engine.inspect(builds.new.bytes);
+    const old = engine.inspect("old", builds.old.bytes);
+    const nw = engine.inspect("new", builds.new.bytes);
     lastReport = engine.check(builds.old.bytes, builds.new.bytes);
     renderReport(out, lastReport, { old, new: nw }, $<HTMLInputElement>("#show-info").checked);
     $("#download").hidden = false;
@@ -59,7 +92,9 @@ function wireSide(side: Side): void {
 
   $(`#${side}-fetch`).addEventListener("submit", async (e) => {
     e.preventDefault();
-    const id = $<HTMLInputElement>(`#${side}-id`).value.trim();
+    const idInput = $<HTMLInputElement>(`#${side}-id`);
+    const id = normaliseContractId(idInput.value);
+    idInput.value = id;
     const net = $<HTMLSelectElement>(`#${side}-net`).value;
     const rpc = net === "custom" ? $<HTMLInputElement>(`#${side}-rpc`).value.trim() : NETWORKS[net];
     const status = $(`#${side}-status`);
@@ -84,6 +119,7 @@ async function loadExample(name: string): Promise<Uint8Array> {
 }
 
 for (const side of ["old", "new"] as const) wireSide(side);
+renderEmptyState($("#result"));
 
 async function showExample(name: string): Promise<void> {
   try {
