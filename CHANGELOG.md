@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The last custom RPC URL that worked is remembered in this browser and prefilled on both sides (#18).
 - The report notes when a build's spec may be shaken (soroban-sdk 30 and later), so types no function uses can't be checked (#8).
 - Engine: `check_specs` / `engine.checkSpecs` compare two base64 contract specs without the wasm (#9).
+- docs/embedding.md: the engine's C ABI and a minimal JavaScript host, for embedding it elsewhere (#59).
 
 ### Changed
 

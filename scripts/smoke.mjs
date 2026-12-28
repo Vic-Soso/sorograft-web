@@ -68,3 +68,17 @@ for (const [o, n, want] of cases) {
   }
   console.log("check_specs: breaking");
 }
+
+// docs/embedding.md lists every function export, and only real ones.
+{
+  const doc = fs.readFileSync(new URL("../docs/embedding.md", import.meta.url), "utf8");
+  const documented = new Set([...doc.matchAll(/^\| `(sg_\w+)` \|/gm)].map((m) => m[1]));
+  const exported = Object.keys(e).filter((k) => k.startsWith("sg_") && !["sg_alloc", "sg_free", "sg_out"].includes(k));
+  const missing = exported.filter((k) => !documented.has(k));
+  const stale = [...documented].filter((k) => !exported.includes(k));
+  if (missing.length || stale.length) {
+    console.error(`docs/embedding.md is out of date: missing ${missing.join(", ") || "none"}, stale ${stale.join(", ") || "none"}`);
+    process.exit(1);
+  }
+  console.log(`docs/embedding.md: ${documented.size} exports documented`);
+}
