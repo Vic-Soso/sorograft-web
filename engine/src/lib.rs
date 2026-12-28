@@ -38,6 +38,13 @@ fn read(side: &str, wasm: &[u8]) -> Result<sorograft::model::Interface, String> 
 }
 
 /// Compares two contract builds and returns sorograft's JSON report.
+///
+/// ```
+/// # let fixture = |n: &str| std::fs::read(format!("{}/../fixtures/{n}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+/// let report = sorograft_engine::check(&fixture("vault-v1.wasm"), &fixture("vault-v2-breaking.wasm")).unwrap();
+/// let report: serde_json::Value = serde_json::from_slice(&report).unwrap();
+/// assert_eq!(report["verdict"], "breaking");
+/// ```
 pub fn check(old: &[u8], new: &[u8]) -> Result<Vec<u8>, String> {
     let old = read("deployed build", old)?;
     let new = read("new build", new)?;
@@ -93,6 +100,14 @@ pub fn spec_shaking(wasm: &[u8]) -> &'static str {
 /// The interface sorograft reads from one build, as JSON, plus
 /// `spec_shaking` (see [`spec_shaking`]). `side` names the build in error
 /// messages ("deployed build", "new build").
+///
+/// ```
+/// # let fixture = |n: &str| std::fs::read(format!("{}/../fixtures/{n}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+/// let iface = sorograft_engine::inspect("new build", &fixture("vault-v1.wasm")).unwrap();
+/// let iface: serde_json::Value = serde_json::from_slice(&iface).unwrap();
+/// assert!(iface["functions"]["deposit"].is_object());
+/// assert!(sorograft_engine::inspect("new build", b"not wasm").unwrap_err().starts_with("new build:"));
+/// ```
 pub fn inspect(side: &str, wasm: &[u8]) -> Result<Vec<u8>, String> {
     let mut value = serde_json::to_value(read(side, wasm)?).map_err(|e| e.to_string())?;
     if let Some(obj) = value.as_object_mut() {
@@ -103,6 +118,14 @@ pub fn inspect(side: &str, wasm: &[u8]) -> Result<Vec<u8>, String> {
 
 /// The base64 `LedgerKey` of a contract's instance entry, for the RPC
 /// `getLedgerEntries` method.
+///
+/// ```
+/// use stellar_xdr::{LedgerKey, Limits, ReadXdr};
+/// let key = sorograft_engine::instance_key("CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF").unwrap();
+/// let key = LedgerKey::from_xdr_base64(String::from_utf8(key).unwrap(), Limits::none()).unwrap();
+/// assert!(matches!(key, LedgerKey::ContractData(_)));
+/// assert!(sorograft_engine::instance_key("GABC").is_err());
+/// ```
 pub fn instance_key(contract_id: &str) -> Result<Vec<u8>, String> {
     let id = ContractId::from_str(contract_id.trim())
         .map_err(|_| format!("`{contract_id}` is not a contract ID (C...)"))?;
@@ -118,6 +141,12 @@ pub fn instance_key(contract_id: &str) -> Result<Vec<u8>, String> {
 
 /// Given the base64 `LedgerEntryData` of a contract instance (the `xdr`
 /// field `getLedgerEntries` returns), the base64 `LedgerKey` of its code.
+///
+/// ```
+/// // Anything but a contract instance is refused with a readable message.
+/// let err = sorograft_engine::code_key("AAAA").unwrap_err();
+/// assert!(err.contains("contract instance"), "{err}");
+/// ```
 pub fn code_key(instance_entry: &str) -> Result<Vec<u8>, String> {
     let data = LedgerEntryData::from_xdr_base64(instance_entry.trim(), Limits::len(1 << 20))
         .map_err(|e| format!("reading the contract instance: {e}"))?;
@@ -146,6 +175,15 @@ pub fn code_key(instance_entry: &str) -> Result<Vec<u8>, String> {
 
 /// The base64 `LedgerKey` of the code with this wasm hash (64 hex
 /// characters), as upgrade proposals reference it.
+///
+/// ```
+/// use stellar_xdr::{LedgerKey, Limits, ReadXdr};
+/// let key = sorograft_engine::code_key_from_hash(&"ab".repeat(32)).unwrap();
+/// let key = LedgerKey::from_xdr_base64(String::from_utf8(key).unwrap(), Limits::none()).unwrap();
+/// let LedgerKey::ContractCode(code) = key else { panic!() };
+/// assert_eq!(code.hash.0, [0xab; 32]);
+/// assert!(sorograft_engine::code_key_from_hash("abc").is_err());
+/// ```
 pub fn code_key_from_hash(hash: &str) -> Result<Vec<u8>, String> {
     let hex = hash.trim();
     let bad = || format!("`{hex}` is not a wasm hash (64 hex characters)");
@@ -165,6 +203,11 @@ pub fn code_key_from_hash(hash: &str) -> Result<Vec<u8>, String> {
 }
 
 /// Given the base64 `LedgerEntryData` of a contract code entry, the wasm.
+///
+/// ```
+/// let err = sorograft_engine::code_wasm("not base64").unwrap_err();
+/// assert!(err.starts_with("reading the contract code"), "{err}");
+/// ```
 pub fn code_wasm(code_entry: &str) -> Result<Vec<u8>, String> {
     let data = LedgerEntryData::from_xdr_base64(code_entry.trim(), Limits::len(1 << 26))
         .map_err(|e| format!("reading the contract code: {e}"))?;
