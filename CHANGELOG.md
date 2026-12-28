@@ -20,6 +20,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A weekly workflow opens an issue when sorograft's main moves past the commit the engine pins (#10).
 - A Clear button beside each panel's status unloads that build (#28).
 - A legend explains breaking, warning and info and how they make the verdict; the verdict banner links to it (#37).
+- SVG favicon, theme colour and Open Graph tags with a preview image (#35).
 
 ### Changed
 
