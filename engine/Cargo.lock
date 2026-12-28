@@ -864,6 +864,7 @@ name = "sorograft-engine"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "soroban-spec",
  "sorograft",
  "stellar-xdr",
 ]

@@ -44,10 +44,38 @@ pub fn check(old: &[u8], new: &[u8]) -> Result<Vec<u8>, String> {
     Ok(sorograft::report::json(&sorograft::compare::compare(&old, &new)).into_bytes())
 }
 
-/// The interface sorograft reads from one build, as JSON. `side` names the
-/// build in error messages ("deployed build", "new build").
+/// How the build's spec may have been shaken (types it doesn't use
+/// removed), from its `contractmetav0` entries, as soroban-spec decides:
+/// `"references"` (soroban-sdk 30 and later), `"markers"` or `"none"`.
+pub fn spec_shaking(wasm: &[u8]) -> &'static str {
+    use soroban_spec::shaking::{model_for_meta, Model, META_KEY, SDK_VERSION_META_KEY};
+    use stellar_xdr::{ScMetaEntry, ScMetaV0, StringM};
+    let meta: Vec<ScMetaEntry> = [SDK_VERSION_META_KEY, META_KEY]
+        .into_iter()
+        .filter_map(|key| {
+            let val = sorograft::spec::meta(wasm, key)?;
+            Some(ScMetaEntry::ScMetaV0(ScMetaV0 {
+                key: StringM::try_from(key).ok()?,
+                val: StringM::try_from(val).ok()?,
+            }))
+        })
+        .collect();
+    match model_for_meta(&meta) {
+        Model::References => "references",
+        Model::Markers => "markers",
+        Model::None => "none",
+    }
+}
+
+/// The interface sorograft reads from one build, as JSON, plus
+/// `spec_shaking` (see [`spec_shaking`]). `side` names the build in error
+/// messages ("deployed build", "new build").
 pub fn inspect(side: &str, wasm: &[u8]) -> Result<Vec<u8>, String> {
-    serde_json::to_vec(&read(side, wasm)?).map_err(|e| e.to_string())
+    let mut value = serde_json::to_value(read(side, wasm)?).map_err(|e| e.to_string())?;
+    if let Some(obj) = value.as_object_mut() {
+        obj.insert("spec_shaking".into(), spec_shaking(wasm).into());
+    }
+    serde_json::to_vec(&value).map_err(|e| e.to_string())
 }
 
 /// The base64 `LedgerKey` of a contract's instance entry, for the RPC
@@ -297,5 +325,14 @@ mod tests {
         assert!(code_key_from_hash(&format!(" {} ", hex.to_uppercase())).is_ok());
         assert!(code_key_from_hash("abc").unwrap_err().contains("64 hex"));
         assert!(code_key_from_hash(&"zz".repeat(32)).is_err());
+    }
+
+    #[test]
+    fn inspect_reports_the_spec_shaking_model() {
+        // The fixtures are built with soroban-sdk 30.
+        let out = inspect("new build", &fixture("vault-v1.wasm")).unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&out).unwrap();
+        assert_eq!(v["spec_shaking"], "references");
+        assert!(v["functions"].is_object());
     }
 }
