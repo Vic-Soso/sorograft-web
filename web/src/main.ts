@@ -44,14 +44,24 @@ export function normaliseContractId(raw: string): string {
   return isWasmHash(s) ? s.toLowerCase() : s.toUpperCase();
 }
 
-function setBuild(side: Side, bytes: Uint8Array, label: string): void {
+/** Extra facts about a fetched build, shown after its size. */
+interface Detail {
+  hash?: string;
+}
+
+function setBuild(side: Side, bytes: Uint8Array, label: string, detail: Detail = {}): void {
   const reason = rejectReason(bytes);
   if (reason) {
     $(`#${side}-status`).textContent = `${label}: ${reason}`;
     return;
   }
   builds[side] = { bytes, label };
-  $(`#${side}-status`).textContent = `${label} · ${(bytes.length / 1024).toFixed(1)} KB`;
+  const status = $(`#${side}-status`);
+  const parts = [label, `${(bytes.length / 1024).toFixed(1)} KB`];
+  if (detail.hash) parts.push(`wasm ${detail.hash.slice(0, 12)}…`);
+  status.textContent = parts.join(" · ");
+  // The full hash, to compare with an explorer or an upgrade proposal.
+  status.title = detail.hash ? `wasm hash ${detail.hash}` : "";
   $(`#${side}-panel`).classList.add("loaded");
   void run();
 }
@@ -106,7 +116,7 @@ function wireSide(side: Side): void {
       const engine = await enginePromise;
       const what = isWasmHash(id) ? `code ${id.slice(0, 8)}…` : `${id.slice(0, 6)}…${id.slice(-4)}`;
       const fetched = await fetchWasm(engine, id, rpc);
-      setBuild(side, fetched.wasm, `${what} (${net})`);
+      setBuild(side, fetched.wasm, `${what} (${net})`, { hash: fetched.hash });
     } catch (err) {
       status.textContent = (err as Error).message;
     }
