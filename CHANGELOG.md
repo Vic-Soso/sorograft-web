@@ -22,3 +22,4 @@ All notable changes to this project are documented here. The format follows [Kee
 - Buttons that need the engine are disabled until it loads, with a loading note.
 - The result area explains what will appear before both builds are loaded.
 - Long subjects wrap between identifiers (after `::`, `.` and `(`).
+- A rate-limited or overloaded RPC (429, 502, 503, 504) is retried once, honouring Retry-After up to 5 s (#23).

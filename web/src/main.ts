@@ -113,7 +113,6 @@ function wireSide(side: Side): void {
     const rpc = net === "custom" ? $<HTMLInputElement>(`#${side}-rpc`).value.trim() : NETWORKS[net];
     const status = $(`#${side}-status`);
     if (!id || !rpc) return;
-    status.textContent = "Fetching from the network…";
     try {
       const engine = await enginePromise;
       const what = isWasmHash(id) ? `code ${id.slice(0, 8)}…` : `${id.slice(0, 6)}…${id.slice(-4)}`;
