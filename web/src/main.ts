@@ -102,7 +102,9 @@ async function run(): Promise<void> {
     const old = engine.inspect("old", builds.old.bytes);
     const nw = engine.inspect("new", builds.new.bytes);
     lastReport = engine.check(builds.old.bytes, builds.new.bytes);
-    renderReport(out, lastReport, { old, new: nw }, $<HTMLInputElement>("#show-info").checked);
+    renderReport(out, lastReport, { old, new: nw }, $<HTMLInputElement>("#show-info").checked, (rule) =>
+      engine.explain(rule),
+    );
     $("#download").hidden = false;
   } catch (e) {
     lastReport = null;
@@ -205,4 +207,15 @@ $("#download").addEventListener("click", () => {
   a.download = "sorograft-report.json";
   a.click();
   URL.revokeObjectURL(a.href);
+});
+
+// Collapsed sections don't print; open them for the printout and restore after.
+let closedForPrint: HTMLDetailsElement[] = [];
+window.addEventListener("beforeprint", () => {
+  closedForPrint = Array.from(document.querySelectorAll<HTMLDetailsElement>("#result details:not([open])"));
+  closedForPrint.forEach((d) => (d.open = true));
+});
+window.addEventListener("afterprint", () => {
+  closedForPrint.forEach((d) => (d.open = false));
+  closedForPrint = [];
 });

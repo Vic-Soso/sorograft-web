@@ -9,6 +9,7 @@ interface Exports {
   sg_out(): number;
   sg_check(a: number, al: number, b: number, bl: number): number;
   sg_check_specs(a: number, al: number, b: number, bl: number): number;
+  sg_explain(a: number, al: number): number;
   sg_inspect(side: number, a: number, al: number): number;
   sg_instance_key(a: number, al: number): number;
   sg_code_key(a: number, al: number): number;
@@ -19,6 +20,7 @@ interface Exports {
 type Fn =
   | "sg_check"
   | "sg_check_specs"
+  | "sg_explain"
   | "sg_inspect"
   | "sg_instance_key"
   | "sg_code_key"
@@ -66,6 +68,15 @@ export class Engine {
     return JSON.parse(dec.decode(this.call("sg_check_specs", [enc.encode(oldSpecB64), enc.encode(newSpecB64)]))) as Report;
   }
 
+  /** A rule's section of sorograft's docs/rules.md, as Markdown, or null. */
+  explain(rule: string): string | null {
+    try {
+      return dec.decode(this.call("sg_explain", [enc.encode(rule)]));
+    } catch {
+      return null;
+    }
+  }
+
   inspect(side: "old" | "new", wasm: Uint8Array): Interface {
     return JSON.parse(dec.decode(this.call("sg_inspect", [wasm], [side === "old" ? 0 : 1]))) as Interface;
   }
@@ -103,6 +114,8 @@ export interface Finding {
   area: "storage" | "interface" | "errors" | "events";
   subject: string;
   message: string;
+  /** Set by sorograft's allow-lists; the web app doesn't use them yet. */
+  allowed?: boolean;
 }
 
 /** The parts of sorograft's `Interface` the app shows. */

@@ -12,7 +12,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 # The checks themselves: the sorograft library, pinned to a commit.
-sorograft = { git = "https://github.com/sorograft-labs/sorograft", rev = "5893f67e9470b511f51712e8bfcd8f77c4c9450e" }
+sorograft = { git = "https://github.com/sorograft-labs/sorograft", rev = "2f6570c722982830c714582c5a38b288007cc19d" }
 serde_json = "1"
 # Already in the tree through sorograft; used directly for the spec-shaking
 # model and for reading base64 specs.

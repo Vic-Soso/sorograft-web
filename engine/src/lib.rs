@@ -13,7 +13,7 @@
 //!    [`sg_free`].
 //!
 //! The logic lives in plain Rust functions ([`check`], [`check_specs`],
-//! [`inspect`], [`spec_shaking`], [`instance_key`], [`code_key`],
+//! [`inspect`], [`spec_shaking`], [`explain`], [`instance_key`], [`code_key`],
 //! [`code_key_from_hash`], [`code_wasm`]) so it can be unit-tested
 //! natively; each has a doc-tested example.
 
@@ -83,6 +83,21 @@ pub fn check_specs(old_b64: &[u8], new_b64: &[u8]) -> Result<Vec<u8>, String> {
     let old = read_spec("deployed spec", old_b64)?;
     let new = read_spec("new spec", new_b64)?;
     Ok(sorograft::report::json(&sorograft::compare::compare(&old, &new)).into_bytes())
+}
+
+/// The documentation of one sorograft rule (case-insensitive id), from
+/// sorograft's docs/rules.md as compiled into the engine: heading,
+/// severity, what breaks and what to do, as Markdown.
+///
+/// ```
+/// let doc = String::from_utf8(sorograft_engine::explain("sg001").unwrap()).unwrap();
+/// assert!(doc.starts_with("## SG001:"));
+/// assert!(sorograft_engine::explain("SG999").is_err());
+/// ```
+pub fn explain(rule: &str) -> Result<Vec<u8>, String> {
+    sorograft::compare::explain(rule)
+        .map(|s| s.as_bytes().to_vec())
+        .ok_or_else(|| format!("`{}` is not a sorograft rule id", rule.trim()))
 }
 
 /// How the build's spec may have been shaken (types it doesn't use
@@ -318,6 +333,13 @@ unsafe fn text<'a>(ptr: *const u8, len: usize) -> Result<&'a str, String> {
 #[no_mangle]
 pub unsafe extern "C" fn sg_check_specs(a: *const u8, al: usize, b: *const u8, bl: usize) -> isize {
     finish(check_specs(bytes(a, al), bytes(b, bl)))
+}
+
+/// # Safety
+/// The range must be filled [`sg_alloc`] memory holding UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn sg_explain(a: *const u8, al: usize) -> isize {
+    finish(text(a, al).and_then(explain))
 }
 
 /// # Safety

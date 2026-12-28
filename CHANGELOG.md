@@ -23,6 +23,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - SVG favicon, theme colour and Open Graph tags with a preview image (#35).
 - Paste a build as base64 text, standard or URL-safe, wrapped or not (#36).
 - A collapsible Interfaces section lists both builds' functions, types, errors and events side by side, tagging names that were added or removed (#31).
+- Each finding expands to show its rule's explanation from sorograft's docs, compiled into the engine (#42).
+- A "Fix first" callout above the findings names the first breaking finding with its rule's advice (#48).
+- A per-area breakdown of breaking findings and warnings under the verdict (#45).
+- Sort the findings by severity, rule, area or subject, with keyboard access (#49).
+- Print-friendly report: printing shows the verdict, builds, findings and interfaces only (#43).
 
 ### Changed
 
@@ -33,3 +38,4 @@ All notable changes to this project are documented here. The format follows [Kee
 - The result area explains what will appear before both builds are loaded.
 - Long subjects wrap between identifiers (after `::`, `.` and `(`).
 - A rate-limited or overloaded RPC (429, 502, 503, 504) is retried once, honouring Retry-After up to 5 s (#23).
+- The engine uses sorograft main (2f6570c): SG009 (reordered arguments), SG204 (renamed error enum), clearer messages and a stable sort order.
