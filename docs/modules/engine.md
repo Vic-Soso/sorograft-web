@@ -23,3 +23,5 @@ Each export wraps a plain Rust function (`check`, `inspect`, `instance_key`, `co
 Every public function has a short example in its rustdoc, run by `cargo test` as a doc test. `cargo doc --manifest-path engine/Cargo.toml --open` shows them.
 
 To use the engine outside this app, see [Embedding the engine](../embedding.md).
+
+`explain(rule)` (`engine.explain`) returns a rule's section of sorograft's docs/rules.md, compiled in from the pinned sorograft commit.
