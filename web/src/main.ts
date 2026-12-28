@@ -1,6 +1,6 @@
 import "./style.css";
 import { Engine, MAX_WASM_BYTES, type Report } from "./engine";
-import { NETWORKS, fetchWasm, isWasmHash, rpcHost } from "./rpc";
+import { NETWORKS, fetchWasm, isWasmHash, rememberRpc, rememberedRpc, rpcHost } from "./rpc";
 import { renderEmptyState, renderError, renderReport } from "./render";
 
 type Side = "old" | "new";
@@ -118,13 +118,17 @@ function wireSide(side: Side): void {
       const what = isWasmHash(id) ? `code ${id.slice(0, 8)}…` : `${id.slice(0, 6)}…${id.slice(-4)}`;
       status.textContent = `Fetching from ${rpcHost(rpc)}…`;
       const fetched = await fetchWasm(engine, id, rpc);
+      if (net === "custom") rememberRpc(rpc);
       setBuild(side, fetched.wasm, `${what} (${net})`, { hash: fetched.hash, host: fetched.host });
     } catch (err) {
       status.textContent = (err as Error).message;
     }
   });
   $<HTMLSelectElement>(`#${side}-net`).addEventListener("change", (e) => {
-    $(`#${side}-rpc`).hidden = (e.target as HTMLSelectElement).value !== "custom";
+    const rpcInput = $<HTMLInputElement>(`#${side}-rpc`);
+    rpcInput.hidden = (e.target as HTMLSelectElement).value !== "custom";
+    // Prefill the URL that last worked, on either side.
+    if (!rpcInput.hidden && !rpcInput.value) rpcInput.value = rememberedRpc();
   });
 }
 
