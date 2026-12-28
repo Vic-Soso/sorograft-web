@@ -15,3 +15,5 @@ Calling convention (see the top of `engine/src/lib.rs`): JS allocates with `sg_a
 | `sg_code_wasm` | base64 code `LedgerEntryData` | the wasm bytes |
 
 Each export wraps a plain Rust function (`check`, `inspect`, `instance_key`, `code_key`, `code_wasm`) with native unit tests.
+
+`inspect` adds `spec_shaking` to the interface JSON: `"references"` (soroban-sdk 30 and later), `"markers"` or `"none"`, from soroban-spec's `shaking::model_for_meta`. When either build may be shaken, the report says that types no function uses can't be checked and links to sorograft's limitations page.

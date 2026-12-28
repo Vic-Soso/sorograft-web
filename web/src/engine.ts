@@ -101,6 +101,8 @@ export interface Finding {
 /** The parts of sorograft's `Interface` the app shows. */
 export interface Interface {
   sdk_version: string | null;
+  /** How the spec may have been shaken: types no function uses removed. */
+  spec_shaking: "references" | "markers" | "none";
   functions: Record<string, unknown>;
   structs: Record<string, unknown>;
   unions: Record<string, unknown>;

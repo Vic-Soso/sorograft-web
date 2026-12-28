@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A fetched build's status shows its wasm hash; hover for the full hash (#20).
 - The status names the RPC host while fetching and after a fetch (#24).
 - The last custom RPC URL that worked is remembered in this browser and prefilled on both sides (#18).
+- The report notes when a build's spec may be shaken (soroban-sdk 30 and later), so types no function uses can't be checked (#8).
 
 ### Changed
 

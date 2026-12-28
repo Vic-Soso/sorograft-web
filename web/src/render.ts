@@ -34,6 +34,20 @@ export function renderReport(target: HTMLElement, report: Report, builds: { old:
 
   const sdk = (i: Interface) => (i.sdk_version ?? "not recorded").split("#")[0];
   target.append(el("p", "builds", `Deployed build: soroban-sdk ${sdk(builds.old)} · New build: soroban-sdk ${sdk(builds.new)}`));
+  // A shaken spec leaves out types no function uses (a storage-only
+  // DataKey, for example), so sorograft can't check them.
+  const shaken = (["old", "new"] as const).filter((s) => builds[s].spec_shaking !== "none");
+  if (shaken.length) {
+    const which = shaken.length === 2 ? "Both builds" : shaken[0] === "old" ? "The deployed build" : "The new build";
+    const note = el("p", "builds shaking");
+    note.append(`${which} may leave types no function uses out of the spec, so changes to those types can't be checked. `);
+    const a = el("a", undefined, "Why?");
+    a.setAttribute("href", "https://github.com/sorograft-labs/sorograft/blob/main/docs/limitations.md");
+    a.setAttribute("target", "_blank");
+    a.setAttribute("rel", "noopener");
+    note.append(a);
+    target.append(note);
+  }
 
   const shown = report.findings.filter((f) => showInfo || f.severity !== "info");
   if (shown.length === 0) {
