@@ -3,3 +3,5 @@
 **Code:** `web/src/render.ts`. **Label:** `module:report`
 
 `renderReport` draws the verdict banner, the soroban-sdk versions of both builds, and the findings table, with rule ids linking to sorograft's `docs/rules.md`. `renderError` shows a failure. All text from reports and files is set with `textContent`, never `innerHTML`: subjects and messages come from untrusted contract specs.
+
+Below the findings, `renderInterfaces` adds a collapsed **Interfaces** section: the function, struct, enum, error-enum and event names of each build (from `engine.inspect`), side by side, one column on narrow screens. A name only in the deployed build is tagged *removed* and one only in the new build *added*. It lists names, not signatures; the findings table says what changed inside a name.
