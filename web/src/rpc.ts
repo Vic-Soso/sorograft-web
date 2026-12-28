@@ -55,6 +55,17 @@ export interface Fetched {
   wasm: Uint8Array;
   /** The wasm hash, which identifies the build on chain. */
   hash: string;
+  /** The host of the RPC that answered, e.g. `soroban-testnet.stellar.org`. */
+  host: string;
+}
+
+/** The host part of an RPC URL, or the URL itself if it doesn't parse. */
+export function rpcHost(rpcUrl: string): string {
+  try {
+    return new URL(rpcUrl).host;
+  } catch {
+    return rpcUrl;
+  }
 }
 
 /** Fetches by contract ID or, for 64 hex characters, by wasm hash. */
@@ -62,5 +73,5 @@ export async function fetchWasm(engine: Engine, idOrHash: string, rpcUrl: string
   const wasm = isWasmHash(idOrHash)
     ? await fetchWasmByHash(engine, idOrHash, rpcUrl)
     : await fetchContractWasm(engine, idOrHash, rpcUrl);
-  return { wasm, hash: await wasmHash(wasm) };
+  return { wasm, hash: await wasmHash(wasm), host: rpcHost(rpcUrl) };
 }
