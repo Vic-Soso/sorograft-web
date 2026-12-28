@@ -62,6 +62,7 @@ export function renderReport(target: HTMLElement, report: Report, builds: { old:
   const shown = report.findings.filter((f) => showInfo || f.severity !== "info");
   if (shown.length === 0) {
     target.append(el("p", "empty", report.findings.length ? "Only additions (info). Turn on “Show additions” to see them." : "No interface, storage or event changes."));
+    target.append(renderInterfaces(builds));
     return;
   }
 
@@ -76,6 +77,7 @@ export function renderReport(target: HTMLElement, report: Report, builds: { old:
   const wrap = el("div", "table-wrap");
   wrap.append(table);
   target.append(wrap);
+  target.append(renderInterfaces(builds));
 }
 
 function row(f: Finding): HTMLTableRowElement {
@@ -119,4 +121,48 @@ export function renderEmptyState(target: HTMLElement): void {
 
 export function renderError(target: HTMLElement, message: string): void {
   target.replaceChildren(el("div", "verdict verdict-error", message));
+}
+
+const SECTIONS = [
+  ["functions", "Functions"],
+  ["structs", "Structs"],
+  ["unions", "Enums with data"],
+  ["enums", "Enums"],
+  ["errors", "Errors"],
+  ["events", "Events"],
+] as const;
+
+/**
+ * A collapsible "Interfaces" section: every function, type, error and
+ * event name in each build, side by side. Names only in one build are
+ * marked removed (deployed side) or added (new side).
+ */
+export function renderInterfaces(builds: { old: Interface; new: Interface }): HTMLDetailsElement {
+  const details = el("details", "interfaces");
+  details.append(el("summary", undefined, "Interfaces"));
+  const grid = el("div", "iface-grid");
+  for (const side of ["old", "new"] as const) {
+    const other = side === "old" ? builds.new : builds.old;
+    const col = el("div", "iface-col");
+    col.append(el("h3", undefined, side === "old" ? "Deployed build" : "New build"));
+    for (const [key, title] of SECTIONS) {
+      const names = Object.keys(builds[side][key]).sort();
+      if (names.length === 0) continue;
+      col.append(el("h4", undefined, `${title} (${names.length})`));
+      const ul = el("ul");
+      for (const name of names) {
+        const li = el("li");
+        li.append(el("code", undefined, name));
+        if (!(name in other[key])) {
+          li.className = side === "old" ? "only-old" : "only-new";
+          li.append(el("span", "tag", side === "old" ? "removed" : "added"));
+        }
+        ul.append(li);
+      }
+      col.append(ul);
+    }
+    grid.append(col);
+  }
+  details.append(grid);
+  return details;
 }

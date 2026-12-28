@@ -147,5 +147,17 @@ button:disabled { opacity: 0.5; cursor: progress; filter: none; }
 .subject code { font-family: ui-monospace, Menlo, monospace; overflow-wrap: break-word; }
 .msg { min-width: 14em; }
 
+.interfaces { margin-top: 16px; }
+.interfaces summary { cursor: pointer; color: var(--accent); font-weight: 600; width: fit-content; }
+.iface-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 12px; }
+.iface-col { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; background: var(--surface); }
+.iface-col h3 { margin: 0 0 8px; font-size: 0.95rem; }
+.iface-col h4 { margin: 12px 0 4px; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.iface-col ul { margin: 0; padding: 0; list-style: none; font-size: 0.85rem; }
+.iface-col li { padding: 2px 0; overflow-wrap: anywhere; }
+.iface-col .tag { margin-left: 8px; font-size: 0.75rem; font-weight: 600; }
+.only-old .tag { color: var(--breaking); }
+.only-new .tag { color: var(--info); }
+@media (max-width: 640px) { .iface-grid { grid-template-columns: minmax(0, 1fr); } }
 footer { color: var(--muted); padding-top: 32px; padding-bottom: 40px; font-size: 0.9rem; }
 footer a { color: var(--accent); }
