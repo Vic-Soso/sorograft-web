@@ -25,6 +25,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A collapsible Interfaces section lists both builds' functions, types, errors and events side by side, tagging names that were added or removed (#31).
 - Each finding expands to show its rule's explanation from sorograft's docs, compiled into the engine (#42).
 - A "Fix first" callout above the findings names the first breaking finding with its rule's advice (#48).
+- A per-area breakdown of breaking findings and warnings under the verdict (#45).
 
 ### Changed
 

@@ -13,3 +13,7 @@ Each finding has a **Why?** button that expands a row with the rule's documentat
 ## Fix first
 
 When the verdict is breaking, a callout above the table names the first breaking finding. The report is sorted worst first, storage before interface, so it is usually the change that would corrupt stored data. It quotes the **What to do** paragraph of that rule from rules.md (`whatToDo`). Rules without one get a link to their section instead.
+
+## Per-area breakdown
+
+Under the verdict, `areaBreakdown` sums breaking findings and warnings per area, in report order (storage, interface, errors, events). Areas with only info findings, or none, are left out, so a compatible report shows no line at all.
