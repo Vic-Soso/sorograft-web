@@ -47,3 +47,24 @@ for (const [o, n, want] of cases) {
   }
   console.log("code key from hash: ok");
 }
+
+// check_specs: two base64 specs. The spec is the contractspecv0 section.
+{
+  const spec = (file) => {
+    const m = new WebAssembly.Module(fs.readFileSync(path.join(dir, file)));
+    const parts = WebAssembly.Module.customSections(m, "contractspecv0");
+    return new TextEncoder().encode(Buffer.from(parts[0]).toString("base64"));
+  };
+  const put = (buf) => {
+    const p = e.sg_alloc(buf.length);
+    new Uint8Array(e.memory.buffer, p, buf.length).set(buf);
+    return [p, buf.length];
+  };
+  const n = e.sg_check_specs(...put(spec("vault-v1.wasm")), ...put(spec("vault-v2-breaking.wasm")));
+  const out = new TextDecoder().decode(new Uint8Array(e.memory.buffer, e.sg_out(), Math.abs(n)));
+  if (n < 0 || JSON.parse(out).verdict !== "breaking") {
+    console.error(`check_specs: ${out}`);
+    process.exit(1);
+  }
+  console.log("check_specs: breaking");
+}

@@ -8,6 +8,7 @@ interface Exports {
   sg_free(ptr: number, len: number): void;
   sg_out(): number;
   sg_check(a: number, al: number, b: number, bl: number): number;
+  sg_check_specs(a: number, al: number, b: number, bl: number): number;
   sg_inspect(side: number, a: number, al: number): number;
   sg_instance_key(a: number, al: number): number;
   sg_code_key(a: number, al: number): number;
@@ -17,6 +18,7 @@ interface Exports {
 
 type Fn =
   | "sg_check"
+  | "sg_check_specs"
   | "sg_inspect"
   | "sg_instance_key"
   | "sg_code_key"
@@ -57,6 +59,11 @@ export class Engine {
 
   check(oldWasm: Uint8Array, newWasm: Uint8Array): Report {
     return JSON.parse(dec.decode(this.call("sg_check", [oldWasm, newWasm]))) as Report;
+  }
+
+  /** Like `check`, for two base64 contract specs (no wasm). */
+  checkSpecs(oldSpecB64: string, newSpecB64: string): Report {
+    return JSON.parse(dec.decode(this.call("sg_check_specs", [enc.encode(oldSpecB64), enc.encode(newSpecB64)]))) as Report;
   }
 
   inspect(side: "old" | "new", wasm: Uint8Array): Interface {
