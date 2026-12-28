@@ -33,7 +33,10 @@
             </div>
             <input id="old-rpc" placeholder="https://your-rpc.example" hidden aria-label="RPC URL" />
           </form>
-          <p class="status" id="old-status" aria-live="polite"></p>
+          <div class="status-row">
+            <p class="status" id="old-status" aria-live="polite"></p>
+            <button type="button" class="clear" id="old-clear" hidden aria-label="Clear the deployed build">Clear</button>
+          </div>
         </div>
 
         <div class="panel" id="new-panel">
@@ -54,7 +57,10 @@
             </div>
             <input id="new-rpc" placeholder="https://your-rpc.example" hidden aria-label="RPC URL" />
           </form>
-          <p class="status" id="new-status" aria-live="polite"></p>
+          <div class="status-row">
+            <p class="status" id="new-status" aria-live="polite"></p>
+            <button type="button" class="clear" id="new-clear" hidden aria-label="Clear the new build">Clear</button>
+          </div>
         </div>
       </section>
 

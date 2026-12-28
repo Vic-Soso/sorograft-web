@@ -65,7 +65,23 @@ function setBuild(side: Side, bytes: Uint8Array, label: string, detail: Detail =
   // The full hash, to compare with an explorer or an upgrade proposal.
   status.title = detail.hash ? `wasm hash ${detail.hash}` : "";
   $(`#${side}-panel`).classList.add("loaded");
+  $(`#${side}-clear`).hidden = false;
   void run();
+}
+
+/** Unloads one side: its status, its inputs and the result go back to empty. */
+function clearBuild(side: Side): void {
+  builds[side] = null;
+  const status = $(`#${side}-status`);
+  status.textContent = "";
+  status.title = "";
+  $(`#${side}-panel`).classList.remove("loaded");
+  $(`#${side}-clear`).hidden = true;
+  $<HTMLInputElement>(`#${side}-file`).value = "";
+  $<HTMLInputElement>(`#${side}-id`).value = "";
+  lastReport = null;
+  $("#download").hidden = true;
+  renderEmptyState($("#result"));
 }
 
 async function run(): Promise<void> {
@@ -124,6 +140,7 @@ function wireSide(side: Side): void {
       status.textContent = (err as Error).message;
     }
   });
+  $(`#${side}-clear`).addEventListener("click", () => clearBuild(side));
   $<HTMLSelectElement>(`#${side}-net`).addEventListener("change", (e) => {
     const rpcInput = $<HTMLInputElement>(`#${side}-rpc`);
     rpcInput.hidden = (e.target as HTMLSelectElement).value !== "custom";
