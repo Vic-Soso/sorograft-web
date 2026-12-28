@@ -17,3 +17,7 @@ When the verdict is breaking, a callout above the table names the first breaking
 ## Per-area breakdown
 
 Under the verdict, `areaBreakdown` sums breaking findings and warnings per area, in report order (storage, interface, errors, events). Areas with only info findings, or none, are left out, so a compatible report shows no line at all.
+
+## Sorting
+
+The Severity, Rule, Area and Subject headers are buttons, so they work with a keyboard: activate one to sort by that column, again to reverse. `aria-sort` marks the active column for screen readers. Area sorts in report order (storage, interface, errors, events), not alphabetically. Severity restores the report's own order, and ties always keep it. Sorting closes any open explanation rows.
