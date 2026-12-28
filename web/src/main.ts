@@ -1,6 +1,6 @@
 import "./style.css";
 import { Engine, MAX_WASM_BYTES, type Report } from "./engine";
-import { NETWORKS, fetchContractWasm } from "./rpc";
+import { NETWORKS, fetchWasm, isWasmHash, rememberRpc, rememberedRpc, rpcHost } from "./rpc";
 import { renderEmptyState, renderError, renderReport } from "./render";
 
 type Side = "old" | "new";
@@ -37,19 +37,33 @@ function rejectReason(bytes: Uint8Array): string | null {
   return null;
 }
 
-/** Contract IDs are upper-case strkeys; pasted ones often carry whitespace. */
+/** Contract IDs are upper-case strkeys and wasm hashes lower-case hex;
+ * pasted ones often carry whitespace. */
 export function normaliseContractId(raw: string): string {
-  return raw.replace(/\s+/g, "").toUpperCase();
+  const s = raw.replace(/\s+/g, "");
+  return isWasmHash(s) ? s.toLowerCase() : s.toUpperCase();
 }
 
-function setBuild(side: Side, bytes: Uint8Array, label: string): void {
+/** Extra facts about a fetched build, shown after its size. */
+interface Detail {
+  hash?: string;
+  host?: string;
+}
+
+function setBuild(side: Side, bytes: Uint8Array, label: string, detail: Detail = {}): void {
   const reason = rejectReason(bytes);
   if (reason) {
     $(`#${side}-status`).textContent = `${label}: ${reason}`;
     return;
   }
   builds[side] = { bytes, label };
-  $(`#${side}-status`).textContent = `${label} · ${(bytes.length / 1024).toFixed(1)} KB`;
+  const status = $(`#${side}-status`);
+  const parts = [label, `${(bytes.length / 1024).toFixed(1)} KB`];
+  if (detail.hash) parts.push(`wasm ${detail.hash.slice(0, 12)}…`);
+  if (detail.host) parts.push(`from ${detail.host}`);
+  status.textContent = parts.join(" · ");
+  // The full hash, to compare with an explorer or an upgrade proposal.
+  status.title = detail.hash ? `wasm hash ${detail.hash}` : "";
   $(`#${side}-panel`).classList.add("loaded");
   void run();
 }
@@ -99,16 +113,22 @@ function wireSide(side: Side): void {
     const rpc = net === "custom" ? $<HTMLInputElement>(`#${side}-rpc`).value.trim() : NETWORKS[net];
     const status = $(`#${side}-status`);
     if (!id || !rpc) return;
-    status.textContent = "Fetching from the network…";
     try {
       const engine = await enginePromise;
-      setBuild(side, await fetchContractWasm(engine, id, rpc), `${id.slice(0, 6)}…${id.slice(-4)} (${net})`);
+      const what = isWasmHash(id) ? `code ${id.slice(0, 8)}…` : `${id.slice(0, 6)}…${id.slice(-4)}`;
+      status.textContent = `Fetching from ${rpcHost(rpc)}…`;
+      const fetched = await fetchWasm(engine, id, rpc);
+      if (net === "custom") rememberRpc(rpc);
+      setBuild(side, fetched.wasm, `${what} (${net})`, { hash: fetched.hash, host: fetched.host });
     } catch (err) {
       status.textContent = (err as Error).message;
     }
   });
   $<HTMLSelectElement>(`#${side}-net`).addEventListener("change", (e) => {
-    $(`#${side}-rpc`).hidden = (e.target as HTMLSelectElement).value !== "custom";
+    const rpcInput = $<HTMLInputElement>(`#${side}-rpc`);
+    rpcInput.hidden = (e.target as HTMLSelectElement).value !== "custom";
+    // Prefill the URL that last worked, on either side.
+    if (!rpcInput.hidden && !rpcInput.value) rpcInput.value = rememberedRpc();
   });
 }
 

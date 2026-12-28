@@ -33,3 +33,17 @@ for (const [o, n, want] of cases) {
     process.exit(1);
   }
 }
+
+// Fetch-by-hash: the engine builds a ContractCode key from a wasm hash.
+{
+  const hex = new TextEncoder().encode("ab".repeat(32));
+  const p = e.sg_alloc(hex.length);
+  new Uint8Array(e.memory.buffer, p, hex.length).set(hex);
+  const n = e.sg_code_key_from_hash(p, hex.length);
+  e.sg_free(p, hex.length);
+  if (n <= 0) {
+    console.error("sg_code_key_from_hash failed on a valid hash");
+    process.exit(1);
+  }
+  console.log("code key from hash: ok");
+}

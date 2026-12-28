@@ -11,10 +11,17 @@ interface Exports {
   sg_inspect(side: number, a: number, al: number): number;
   sg_instance_key(a: number, al: number): number;
   sg_code_key(a: number, al: number): number;
+  sg_code_key_from_hash(a: number, al: number): number;
   sg_code_wasm(a: number, al: number): number;
 }
 
-type Fn = "sg_check" | "sg_inspect" | "sg_instance_key" | "sg_code_key" | "sg_code_wasm";
+type Fn =
+  | "sg_check"
+  | "sg_inspect"
+  | "sg_instance_key"
+  | "sg_code_key"
+  | "sg_code_key_from_hash"
+  | "sg_code_wasm";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -62,6 +69,10 @@ export class Engine {
 
   codeKey(instanceEntryXdr: string): string {
     return dec.decode(this.call("sg_code_key", [enc.encode(instanceEntryXdr)]));
+  }
+
+  codeKeyFromHash(wasmHashHex: string): string {
+    return dec.decode(this.call("sg_code_key_from_hash", [enc.encode(wasmHashHex)]));
   }
 
   codeWasm(codeEntryXdr: string): Uint8Array {

@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Compare two Soroban contract builds in the browser: drop files, or fetch the deployed build by contract ID over Stellar RPC (testnet, or a custom RPC URL).
+- The sorograft engine compiled to WebAssembly with a plain C ABI: no wasm-bindgen, no Stellar JS SDK.
+- Verdict banner, findings table linked to sorograft's rule docs, JSON download, light and dark themes.
+- Example vault contracts and `#example=safe|breaking` deep links.
+- Fetch a build by its wasm hash, for code installed by an upgrade proposal but not used by any contract yet (#16).
+- A fetched build's status shows its wasm hash; hover for the full hash (#20).
+- The status names the RPC host while fetching and after a fetch (#24).
+- The last custom RPC URL that worked is remembered in this browser and prefilled on both sides (#18).
+
 ### Changed
 
 - Files that are not wasm, or are larger than any contract can be, are rejected in the panel instead of reaching the engine; the engine caps inputs at 16 MiB too.
@@ -12,10 +23,4 @@ All notable changes to this project are documented here. The format follows [Kee
 - Buttons that need the engine are disabled until it loads, with a loading note.
 - The result area explains what will appear before both builds are loaded.
 - Long subjects wrap between identifiers (after `::`, `.` and `(`).
-
-### Added
-
-- Compare two Soroban contract builds in the browser: drop files, or fetch the deployed build by contract ID over Stellar RPC (testnet, or a custom RPC URL).
-- The sorograft engine compiled to WebAssembly with a plain C ABI: no wasm-bindgen, no Stellar JS SDK.
-- Verdict banner, findings table linked to sorograft's rule docs, JSON download, light and dark themes.
-- Example vault contracts and `#example=safe|breaking` deep links.
+- A rate-limited or overloaded RPC (429, 502, 503, 504) is retried once, honouring Retry-After up to 5 s (#23).
