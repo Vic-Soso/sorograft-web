@@ -83,11 +83,32 @@ export function renderReport(
 
   const table = el("table", "findings");
   const head = el("tr");
-  for (const h of ["Severity", "Rule", "Area", "Subject", "What it means", ""]) head.append(el("th", undefined, h));
+  const sortable: Record<string, SortKey> = { Severity: "order", Rule: "rule", Area: "area", Subject: "subject" };
+  for (const h of ["Severity", "Rule", "Area", "Subject", "What it means", ""]) {
+    const th = el("th");
+    th.scope = "col";
+    const key = sortable[h];
+    if (key) {
+      // A real button in the header keeps sorting reachable by keyboard.
+      const b = el("button", "sort", h);
+      b.type = "button";
+      b.addEventListener("click", () => sortTable(table, th, key));
+      th.append(b);
+      if (key === "order") th.setAttribute("aria-sort", "ascending");
+    } else th.textContent = h;
+    head.append(th);
+  }
   table.append(el("thead"));
   table.tHead!.append(head);
   const body = el("tbody");
-  for (const f of shown) body.append(row(f, explain));
+  shown.forEach((f, i) => {
+    const tr = row(f, explain);
+    tr.dataset.order = String(i).padStart(5, "0");
+    tr.dataset.rule = f.rule;
+    tr.dataset.area = String(AREAS.indexOf(f.area));
+    tr.dataset.subject = f.subject;
+    body.append(tr);
+  });
   table.append(body);
   const wrap = el("div", "table-wrap");
   wrap.append(table);
@@ -134,6 +155,28 @@ function row(f: Finding, explain: Explain): HTMLTableRowElement {
   more.append(toggle);
   tr.append(more);
   return tr;
+}
+
+type SortKey = "order" | "rule" | "area" | "subject";
+
+/**
+ * Sorts the findings rows by one column. Clicking the sorted column again
+ * reverses it; ties keep report order. "order" is the report's own order
+ * (severity first). Open explanations are closed first.
+ */
+function sortTable(table: HTMLTableElement, th: HTMLTableCellElement, key: SortKey): void {
+  const body = table.tBodies[0];
+  body.querySelectorAll("tr.explanation").forEach((r) => r.remove());
+  body.querySelectorAll('button.why[aria-expanded="true"]').forEach((b) => b.setAttribute("aria-expanded", "false"));
+  const dir = th.getAttribute("aria-sort") === "ascending" ? -1 : 1;
+  table.tHead!.querySelectorAll("th").forEach((h) => h.removeAttribute("aria-sort"));
+  th.setAttribute("aria-sort", dir === 1 ? "ascending" : "descending");
+  const rows = Array.from(body.rows);
+  rows.sort((a, b) => {
+    const c = (a.dataset[key] ?? "").localeCompare(b.dataset[key] ?? "", undefined, { numeric: true });
+    return dir * c || (a.dataset.order ?? "").localeCompare(b.dataset.order ?? "");
+  });
+  body.append(...rows);
 }
 
 const AREAS: Finding["area"][] = ["storage", "interface", "errors", "events"];
