@@ -30,6 +30,16 @@ export function renderReport(target: HTMLElement, report: Report, builds: { old:
   banner.append(
     el("span", "counts", `${report.breaking} breaking · ${plural(report.warnings, "warning")} · ${report.info} info`),
   );
+  // Opens the severity legend that sits just above the result.
+  const explain = el("button", "explain", "What does this mean?");
+  explain.type = "button";
+  explain.addEventListener("click", () => {
+    const legend = document.querySelector<HTMLDetailsElement>("#legend");
+    if (!legend) return;
+    legend.open = true;
+    legend.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
+  banner.append(explain);
   target.append(banner);
 
   const sdk = (i: Interface) => (i.sdk_version ?? "not recorded").split("#")[0];

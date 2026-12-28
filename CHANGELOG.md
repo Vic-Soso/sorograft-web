@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - docs/embedding.md: the engine's C ABI and a minimal JavaScript host, for embedding it elsewhere (#59).
 - A weekly workflow opens an issue when sorograft's main moves past the commit the engine pins (#10).
 - A Clear button beside each panel's status unloads that build (#28).
+- A legend explains breaking, warning and info and how they make the verdict; the verdict banner links to it (#37).
 
 ### Changed
 
