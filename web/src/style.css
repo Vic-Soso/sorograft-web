@@ -94,6 +94,11 @@ button:disabled { opacity: 0.5; cursor: progress; filter: none; }
 .empty-state { color: var(--muted); border: 1px dashed var(--border); border-radius: 12px; padding: 20px 16px; }
 .empty-state p { margin: 0 0 6px; }
 .empty-state p:last-child { margin: 0; }
+.paste { margin-top: 12px; font-size: 0.85rem; }
+.paste summary { cursor: pointer; color: var(--muted); width: fit-content; }
+.paste form { display: grid; gap: 8px; margin-top: 8px; }
+.paste textarea { width: 100%; box-sizing: border-box; font: 0.8rem ui-monospace, Menlo, monospace; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; resize: vertical; }
+.paste button { justify-self: start; }
 .status-row { display: flex; align-items: flex-start; gap: 8px; }
 .status-row .status { flex: 1; }
 .clear { margin-top: 6px; padding: 2px 10px; font-size: 0.8rem; background: transparent; color: var(--accent); }

@@ -44,6 +44,13 @@ export function normaliseContractId(raw: string): string {
   return isWasmHash(s) ? s.toLowerCase() : s.toUpperCase();
 }
 
+/** Decodes base64 (standard or URL-safe, whitespace ignored) to bytes. */
+export function decodeBase64(text: string): Uint8Array {
+  const clean = text.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(clean);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+
 /** Extra facts about a fetched build, shown after its size. */
 interface Detail {
   hash?: string;
@@ -143,6 +150,16 @@ function wireSide(side: Side): void {
     }
   });
   $(`#${side}-clear`).addEventListener("click", () => clearBuild(side));
+  $(`#${side}-paste`).addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = $<HTMLTextAreaElement>(`#${side}-b64`).value;
+    if (!text.trim()) return;
+    try {
+      setBuild(side, decodeBase64(text), "pasted base64");
+    } catch {
+      $(`#${side}-status`).textContent = "pasted text: not valid base64";
+    }
+  });
   $<HTMLSelectElement>(`#${side}-net`).addEventListener("change", (e) => {
     const rpcInput = $<HTMLInputElement>(`#${side}-rpc`);
     rpcInput.hidden = (e.target as HTMLSelectElement).value !== "custom";

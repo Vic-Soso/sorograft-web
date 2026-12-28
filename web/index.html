@@ -45,6 +45,13 @@
             </div>
             <input id="old-rpc" placeholder="https://your-rpc.example" hidden aria-label="RPC URL" />
           </form>
+          <details class="paste">
+            <summary>or paste it as base64</summary>
+            <form id="old-paste">
+              <textarea id="old-b64" rows="3" spellcheck="false" placeholder="AGFzbQEAAAA…" aria-label="The deployed build as base64"></textarea>
+              <button type="submit">Load</button>
+            </form>
+          </details>
           <div class="status-row">
             <p class="status" id="old-status" aria-live="polite"></p>
             <button type="button" class="clear" id="old-clear" hidden aria-label="Clear the deployed build">Clear</button>
@@ -69,6 +76,13 @@
             </div>
             <input id="new-rpc" placeholder="https://your-rpc.example" hidden aria-label="RPC URL" />
           </form>
+          <details class="paste">
+            <summary>or paste it as base64</summary>
+            <form id="new-paste">
+              <textarea id="new-b64" rows="3" spellcheck="false" placeholder="AGFzbQEAAAA…" aria-label="The new build as base64"></textarea>
+              <button type="submit">Load</button>
+            </form>
+          </details>
           <div class="status-row">
             <p class="status" id="new-status" aria-live="polite"></p>
             <button type="button" class="clear" id="new-clear" hidden aria-label="Clear the new build">Clear</button>
