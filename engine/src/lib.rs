@@ -11,7 +11,7 @@
 //!    [`sg_free`].
 //!
 //! The logic lives in plain Rust functions ([`check`], [`inspect`],
-//! [`instance_key`], [`code_key`], [`code_wasm`]) so it can be unit-tested
+//! [`instance_key`], [`code_key`], [`code_key_from_hash`], [`code_wasm`]) so it can be unit-tested
 //! natively.
 
 use std::alloc::{alloc, dealloc, Layout};
@@ -91,6 +91,26 @@ pub fn code_key(instance_entry: &str) -> Result<Vec<u8>, String> {
         .to_xdr_base64(Limits::none())
         .map(String::into_bytes)
         .map_err(|e| e.to_string())
+}
+
+/// The base64 `LedgerKey` of the code with this wasm hash (64 hex
+/// characters), as upgrade proposals reference it.
+pub fn code_key_from_hash(hash: &str) -> Result<Vec<u8>, String> {
+    let hex = hash.trim();
+    let bad = || format!("`{hex}` is not a wasm hash (64 hex characters)");
+    if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(bad());
+    }
+    let mut bytes = [0u8; 32];
+    for (i, b) in bytes.iter_mut().enumerate() {
+        *b = u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).map_err(|_| bad())?;
+    }
+    LedgerKey::ContractCode(LedgerKeyContractCode {
+        hash: stellar_xdr::Hash(bytes),
+    })
+    .to_xdr_base64(Limits::none())
+    .map(String::into_bytes)
+    .map_err(|e| e.to_string())
 }
 
 /// Given the base64 `LedgerEntryData` of a contract code entry, the wasm.
@@ -199,6 +219,13 @@ pub unsafe extern "C" fn sg_code_key(a: *const u8, al: usize) -> isize {
 /// # Safety
 /// The range must be filled [`sg_alloc`] memory holding UTF-8.
 #[no_mangle]
+pub unsafe extern "C" fn sg_code_key_from_hash(a: *const u8, al: usize) -> isize {
+    finish(text(a, al).and_then(code_key_from_hash))
+}
+
+/// # Safety
+/// The range must be filled [`sg_alloc`] memory holding UTF-8.
+#[no_mangle]
 pub unsafe extern "C" fn sg_code_wasm(a: *const u8, al: usize) -> isize {
     finish(text(a, al).and_then(code_wasm))
 }
@@ -256,5 +283,19 @@ mod tests {
     #[test]
     fn code_wasm_rejects_non_code() {
         assert!(code_wasm("AAAA").is_err());
+    }
+
+    #[test]
+    fn code_key_from_hash_matches_the_code_entry() {
+        let hex = "ab".repeat(32);
+        let key = String::from_utf8(code_key_from_hash(&hex).unwrap()).unwrap();
+        let LedgerKey::ContractCode(c) = LedgerKey::from_xdr_base64(&key, Limits::none()).unwrap()
+        else {
+            panic!("not a code key");
+        };
+        assert_eq!(c.hash.0, [0xab; 32]);
+        assert!(code_key_from_hash(&format!(" {} ", hex.to_uppercase())).is_ok());
+        assert!(code_key_from_hash("abc").unwrap_err().contains("64 hex"));
+        assert!(code_key_from_hash(&"zz".repeat(32)).is_err());
     }
 }
