@@ -208,3 +208,14 @@ $("#download").addEventListener("click", () => {
   a.click();
   URL.revokeObjectURL(a.href);
 });
+
+// Collapsed sections don't print; open them for the printout and restore after.
+let closedForPrint: HTMLDetailsElement[] = [];
+window.addEventListener("beforeprint", () => {
+  closedForPrint = Array.from(document.querySelectorAll<HTMLDetailsElement>("#result details:not([open])"));
+  closedForPrint.forEach((d) => (d.open = true));
+});
+window.addEventListener("afterprint", () => {
+  closedForPrint.forEach((d) => (d.open = false));
+  closedForPrint = [];
+});

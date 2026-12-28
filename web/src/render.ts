@@ -95,7 +95,10 @@ export function renderReport(
       b.addEventListener("click", () => sortTable(table, th, key));
       th.append(b);
       if (key === "order") th.setAttribute("aria-sort", "ascending");
-    } else th.textContent = h;
+    } else {
+      th.textContent = h;
+      if (!h) th.className = "more";
+    }
     head.append(th);
   }
   table.append(el("thead"));

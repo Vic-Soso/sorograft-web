@@ -21,3 +21,7 @@ Under the verdict, `areaBreakdown` sums breaking findings and warnings per area,
 ## Sorting
 
 The Severity, Rule, Area and Subject headers are buttons, so they work with a keyboard: activate one to sort by that column, again to reverse. `aria-sort` marks the active column for screen readers. Area sorts in report order (storage, interface, errors, events), not alphabetically. Severity restores the report's own order, and ties always keep it. Sorting closes any open explanation rows.
+
+## Printing
+
+`@media print` in `style.css` prints the report alone: inputs, examples, controls, legend, footer and the Why?/legend buttons are hidden, colours go black on white, and rows don't split across pages. `main.ts` opens the collapsed Interfaces section before printing and closes it again after, so the printout lists both interfaces. Use the browser's Print (or Save as PDF) to share a report with someone who won't open the page.
