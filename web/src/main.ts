@@ -86,6 +86,7 @@ function clearBuild(side: Side): void {
   $(`#${side}-clear`).hidden = true;
   $<HTMLInputElement>(`#${side}-file`).value = "";
   $<HTMLInputElement>(`#${side}-id`).value = "";
+  $<HTMLTextAreaElement>(`#${side}-b64`).value = "";
   lastReport = null;
   $("#download").hidden = true;
   renderEmptyState($("#result"));
