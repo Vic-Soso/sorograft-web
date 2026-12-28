@@ -82,6 +82,8 @@ function clearBuild(side: Side): void {
   lastReport = null;
   $("#download").hidden = true;
   renderEmptyState($("#result"));
+  // The button just vanished; keep keyboard users in the same panel.
+  $<HTMLInputElement>(`#${side}-file`).focus();
 }
 
 async function run(): Promise<void> {

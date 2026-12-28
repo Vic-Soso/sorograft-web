@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Engine: `check_specs` / `engine.checkSpecs` compare two base64 contract specs without the wasm (#9).
 - docs/embedding.md: the engine's C ABI and a minimal JavaScript host, for embedding it elsewhere (#59).
 - A weekly workflow opens an issue when sorograft's main moves past the commit the engine pins (#10).
+- A Clear button beside each panel's status unloads that build (#28).
 
 ### Changed
 
