@@ -1,5 +1,7 @@
 //! sorograft for the browser.
 //!
+//! To embed the engine in another host, see `docs/embedding.md`.
+//!
 //! The web app loads this crate as a plain WebAssembly module, with no
 //! wasm-bindgen and no JavaScript glue package. Every export has a C ABI:
 //!
