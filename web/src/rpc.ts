@@ -45,9 +45,22 @@ export async function fetchWasmByHash(engine: Engine, wasmHash: string, rpcUrl: 
   return engine.codeWasm(code);
 }
 
+/** The wasm hash of a build: SHA-256 of its bytes, as lower-case hex. */
+export async function wasmHash(wasm: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", wasm as Uint8Array<ArrayBuffer>);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export interface Fetched {
+  wasm: Uint8Array;
+  /** The wasm hash, which identifies the build on chain. */
+  hash: string;
+}
+
 /** Fetches by contract ID or, for 64 hex characters, by wasm hash. */
-export function fetchWasm(engine: Engine, idOrHash: string, rpcUrl: string): Promise<Uint8Array> {
-  return isWasmHash(idOrHash)
-    ? fetchWasmByHash(engine, idOrHash, rpcUrl)
-    : fetchContractWasm(engine, idOrHash, rpcUrl);
+export async function fetchWasm(engine: Engine, idOrHash: string, rpcUrl: string): Promise<Fetched> {
+  const wasm = isWasmHash(idOrHash)
+    ? await fetchWasmByHash(engine, idOrHash, rpcUrl)
+    : await fetchContractWasm(engine, idOrHash, rpcUrl);
+  return { wasm, hash: await wasmHash(wasm) };
 }

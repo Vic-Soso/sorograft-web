@@ -105,7 +105,8 @@ function wireSide(side: Side): void {
     try {
       const engine = await enginePromise;
       const what = isWasmHash(id) ? `code ${id.slice(0, 8)}…` : `${id.slice(0, 6)}…${id.slice(-4)}`;
-      setBuild(side, await fetchWasm(engine, id, rpc), `${what} (${net})`);
+      const fetched = await fetchWasm(engine, id, rpc);
+      setBuild(side, fetched.wasm, `${what} (${net})`);
     } catch (err) {
       status.textContent = (err as Error).message;
     }
