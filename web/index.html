@@ -76,6 +76,19 @@
         <button type="button" id="download" hidden>Download JSON report</button>
       </section>
 
+      <details class="legend">
+        <summary>What the severities mean</summary>
+        <dl>
+          <dt class="sev-breaking">breaking</dt>
+          <dd>Something that works today stops working after the upgrade: stored data no longer decodes, or existing calls fail.</dd>
+          <dt class="sev-warning">warning</dt>
+          <dd>It still works on chain, but clients, generated bindings or dashboards need attention.</dd>
+          <dt class="sev-info">info</dt>
+          <dd>Additive and safe: new functions, error codes or events.</dd>
+        </dl>
+        <p>The verdict is <strong>breaking</strong> if any finding is, <strong>needs attention</strong> if the worst is a warning, and <strong>compatible</strong> otherwise. Each rule is explained in <a href="https://github.com/sorograft-labs/sorograft/blob/main/docs/rules.md">sorograft's rules</a>.</p>
+      </details>
+
       <section id="result" aria-live="polite"></section>
     </main>
 
