@@ -51,6 +51,9 @@ export function renderReport(
   banner.append(legendButton);
   target.append(banner);
 
+  const areas = areaBreakdown(report.findings);
+  if (areas) target.append(el("p", "areas", areas));
+
   const sdk = (i: Interface) => (i.sdk_version ?? "not recorded").split("#")[0];
   target.append(el("p", "builds", `Deployed build: soroban-sdk ${sdk(builds.old)} · New build: soroban-sdk ${sdk(builds.new)}`));
   // A shaken spec leaves out types no function uses (a storage-only
@@ -131,6 +134,25 @@ function row(f: Finding, explain: Explain): HTMLTableRowElement {
   more.append(toggle);
   tr.append(more);
   return tr;
+}
+
+const AREAS: Finding["area"][] = ["storage", "interface", "errors", "events"];
+
+/**
+ * "storage: 2 breaking · interface: 2 breaking, 1 warning · …", areas in
+ * report order, skipping areas with no breaking or warning findings.
+ * Empty when there is nothing to break down.
+ */
+export function areaBreakdown(findings: Finding[]): string {
+  return AREAS.map((area) => {
+    const inArea = findings.filter((f) => f.area === area && !f.allowed);
+    const b = inArea.filter((f) => f.severity === "breaking").length;
+    const w = inArea.filter((f) => f.severity === "warning").length;
+    const parts = [b ? `${b} breaking` : "", w ? plural(w, "warning") : ""].filter(Boolean);
+    return parts.length ? `${area}: ${parts.join(", ")}` : "";
+  })
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** The "**What to do:** …" paragraph of a rule's documentation, if any. */
