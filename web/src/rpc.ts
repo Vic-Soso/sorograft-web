@@ -30,8 +30,24 @@ async function getLedgerEntry(rpcUrl: string, key: string): Promise<string> {
   return entry.xdr;
 }
 
+/** A wasm hash: 64 hex characters, as upgrade proposals quote it. */
+export const isWasmHash = (s: string): boolean => /^[0-9a-f]{64}$/i.test(s);
+
 export async function fetchContractWasm(engine: Engine, contractId: string, rpcUrl: string): Promise<Uint8Array> {
   const instance = await getLedgerEntry(rpcUrl, engine.instanceKey(contractId));
   const code = await getLedgerEntry(rpcUrl, engine.codeKey(instance));
   return engine.codeWasm(code);
+}
+
+/** The installed code with this wasm hash, whether or not a contract uses it yet. */
+export async function fetchWasmByHash(engine: Engine, wasmHash: string, rpcUrl: string): Promise<Uint8Array> {
+  const code = await getLedgerEntry(rpcUrl, engine.codeKeyFromHash(wasmHash));
+  return engine.codeWasm(code);
+}
+
+/** Fetches by contract ID or, for 64 hex characters, by wasm hash. */
+export function fetchWasm(engine: Engine, idOrHash: string, rpcUrl: string): Promise<Uint8Array> {
+  return isWasmHash(idOrHash)
+    ? fetchWasmByHash(engine, idOrHash, rpcUrl)
+    : fetchContractWasm(engine, idOrHash, rpcUrl);
 }

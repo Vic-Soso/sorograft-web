@@ -1,6 +1,6 @@
 import "./style.css";
 import { Engine, MAX_WASM_BYTES, type Report } from "./engine";
-import { NETWORKS, fetchContractWasm } from "./rpc";
+import { NETWORKS, fetchWasm, isWasmHash } from "./rpc";
 import { renderEmptyState, renderError, renderReport } from "./render";
 
 type Side = "old" | "new";
@@ -37,9 +37,11 @@ function rejectReason(bytes: Uint8Array): string | null {
   return null;
 }
 
-/** Contract IDs are upper-case strkeys; pasted ones often carry whitespace. */
+/** Contract IDs are upper-case strkeys and wasm hashes lower-case hex;
+ * pasted ones often carry whitespace. */
 export function normaliseContractId(raw: string): string {
-  return raw.replace(/\s+/g, "").toUpperCase();
+  const s = raw.replace(/\s+/g, "");
+  return isWasmHash(s) ? s.toLowerCase() : s.toUpperCase();
 }
 
 function setBuild(side: Side, bytes: Uint8Array, label: string): void {
@@ -102,7 +104,8 @@ function wireSide(side: Side): void {
     status.textContent = "Fetching from the network…";
     try {
       const engine = await enginePromise;
-      setBuild(side, await fetchContractWasm(engine, id, rpc), `${id.slice(0, 6)}…${id.slice(-4)} (${net})`);
+      const what = isWasmHash(id) ? `code ${id.slice(0, 8)}…` : `${id.slice(0, 6)}…${id.slice(-4)}`;
+      setBuild(side, await fetchWasm(engine, id, rpc), `${what} (${net})`);
     } catch (err) {
       status.textContent = (err as Error).message;
     }
