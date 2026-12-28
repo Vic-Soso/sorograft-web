@@ -154,6 +154,16 @@ function renderTopFinding(report: Report, explain: Explain): HTMLElement | null 
   const doc = explain(f.rule);
   const advice = doc ? whatToDo(doc) : null;
   if (advice) box.append(inline(el("p", "top-advice"), `What to do: ${advice}`));
+  else {
+    // Not every rule has a "What to do" paragraph; point at the full text.
+    const p = el("p", "top-advice", "Its rule explains what breaks: ");
+    const a = el("a", undefined, `read ${f.rule}`);
+    a.href = `${RULES}#${f.rule.toLowerCase()}`;
+    a.target = "_blank";
+    a.rel = "noopener";
+    p.append(a, ".");
+    box.append(p);
+  }
   return box;
 }
 

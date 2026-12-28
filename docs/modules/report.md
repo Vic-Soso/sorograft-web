@@ -9,3 +9,7 @@ Below the findings, `renderInterfaces` adds a collapsed **Interfaces** section: 
 ## Rule explanations
 
 Each finding has a **Why?** button that expands a row with the rule's documentation. The text comes from the engine (`engine.explain`), which compiles in sorograft's `docs/rules.md` from the pinned sorograft commit. So it always matches the checks that ran and never needs fetching. `markdownLite` renders the small Markdown subset rules.md uses as DOM text nodes; it never parses HTML, so rules.md can't inject markup.
+
+## Fix first
+
+When the verdict is breaking, a callout above the table names the first breaking finding. The report is sorted worst first, storage before interface, so it is usually the change that would corrupt stored data. It quotes the **What to do** paragraph of that rule from rules.md (`whatToDo`). Rules without one get a link to their section instead.
