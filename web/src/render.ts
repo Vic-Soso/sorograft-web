@@ -66,10 +66,31 @@ function row(f: Finding): HTMLTableRowElement {
   tr.append(rule);
   tr.append(el("td", "area", f.area));
   const subject = el("td", "subject");
-  subject.append(el("code", undefined, f.subject));
+  subject.append(breakable(f.subject));
   tr.append(subject);
   tr.append(el("td", "msg", f.message));
   return tr;
+}
+
+/** A <code> for a subject like `VaultError::InsufficientBalance`, with
+ * line-break opportunities after `::`, `.` and `(` so long names wrap
+ * between identifiers rather than inside them. Text nodes only. */
+function breakable(subject: string): HTMLElement {
+  const code = el("code");
+  for (const part of subject.split(/(?<=::|\.|\()/)) {
+    code.append(document.createTextNode(part), el("wbr"));
+  }
+  return code;
+}
+
+/** What the result area says before both builds are loaded. */
+export function renderEmptyState(target: HTMLElement): void {
+  const box = el("div", "empty-state");
+  box.append(
+    el("p", undefined, "Load the deployed build and the new build above. The verdict and every finding will appear here."),
+    el("p", undefined, "Or use the example vault buttons to see a report straight away."),
+  );
+  target.replaceChildren(box);
 }
 
 export function renderError(target: HTMLElement, message: string): void {

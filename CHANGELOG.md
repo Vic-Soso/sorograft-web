@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Files that are not wasm, or are larger than any contract can be, are rejected in the panel instead of reaching the engine; the engine caps inputs at 16 MiB too.
+- Errors say which build failed.
+- Pasted contract IDs are trimmed and upper-cased.
+- Buttons that need the engine are disabled until it loads, with a loading note.
+- The result area explains what will appear before both builds are loaded.
+- Long subjects wrap between identifiers (after `::`, `.` and `(`).
+
 ### Added
 
 - Compare two Soroban contract builds in the browser: drop files, or fetch the deployed build by contract ID over Stellar RPC (testnet, or a custom RPC URL).

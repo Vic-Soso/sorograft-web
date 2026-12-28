@@ -23,17 +23,31 @@ use stellar_xdr::{
     LedgerKeyContractCode, LedgerKeyContractData, Limits, ReadXdr, ScAddress, ScVal, WriteXdr,
 };
 
+/// The largest build the engine accepts. Soroban limits contract code far
+/// below this; the cap only stops a dropped file from exhausting the tab.
+pub const MAX_WASM_BYTES: usize = 16 * 1024 * 1024;
+
+fn read(side: &str, wasm: &[u8]) -> Result<sorograft::model::Interface, String> {
+    if wasm.len() > MAX_WASM_BYTES {
+        return Err(format!(
+            "{side}: {} MB is larger than any Soroban contract can be",
+            wasm.len() / (1024 * 1024)
+        ));
+    }
+    sorograft::spec::from_wasm(wasm).map_err(|e| format!("{side}: {e}"))
+}
+
 /// Compares two contract builds and returns sorograft's JSON report.
 pub fn check(old: &[u8], new: &[u8]) -> Result<Vec<u8>, String> {
-    let old = sorograft::spec::from_wasm(old).map_err(|e| format!("deployed build: {e}"))?;
-    let new = sorograft::spec::from_wasm(new).map_err(|e| format!("new build: {e}"))?;
+    let old = read("deployed build", old)?;
+    let new = read("new build", new)?;
     Ok(sorograft::report::json(&sorograft::compare::compare(&old, &new)).into_bytes())
 }
 
-/// The interface sorograft reads from one build, as JSON.
-pub fn inspect(wasm: &[u8]) -> Result<Vec<u8>, String> {
-    let iface = sorograft::spec::from_wasm(wasm)?;
-    serde_json::to_vec(&iface).map_err(|e| e.to_string())
+/// The interface sorograft reads from one build, as JSON. `side` names the
+/// build in error messages ("deployed build", "new build").
+pub fn inspect(side: &str, wasm: &[u8]) -> Result<Vec<u8>, String> {
+    serde_json::to_vec(&read(side, wasm)?).map_err(|e| e.to_string())
 }
 
 /// The base64 `LedgerKey` of a contract's instance entry, for the RPC
@@ -149,11 +163,19 @@ pub unsafe extern "C" fn sg_check(a: *const u8, al: usize, b: *const u8, bl: usi
     finish(check(bytes(a, al), bytes(b, bl)))
 }
 
+/// `side` is 0 for the deployed build and 1 for the new one; it only
+/// changes the wording of errors.
+///
 /// # Safety
 /// The range must be filled [`sg_alloc`] memory.
 #[no_mangle]
-pub unsafe extern "C" fn sg_inspect(a: *const u8, al: usize) -> isize {
-    finish(inspect(bytes(a, al)))
+pub unsafe extern "C" fn sg_inspect(side: u32, a: *const u8, al: usize) -> isize {
+    let side = if side == 0 {
+        "deployed build"
+    } else {
+        "new build"
+    };
+    finish(inspect(side, bytes(a, al)))
 }
 
 unsafe fn text<'a>(ptr: *const u8, len: usize) -> Result<&'a str, String> {
@@ -206,6 +228,18 @@ mod tests {
     fn check_names_the_bad_input() {
         let err = check(b"nope", &fixture("vault-v1.wasm")).unwrap_err();
         assert!(err.starts_with("deployed build"), "{err}");
+    }
+
+    #[test]
+    fn oversized_and_unreadable_inputs_name_the_side() {
+        let big = vec![0u8; MAX_WASM_BYTES + 1];
+        let err = check(&fixture("vault-v1.wasm"), &big).unwrap_err();
+        assert!(
+            err.starts_with("new build:") && err.contains("larger"),
+            "{err}"
+        );
+        let err = inspect("deployed build", b"nope").unwrap_err();
+        assert!(err.starts_with("deployed build:"), "{err}");
     }
 
     #[test]

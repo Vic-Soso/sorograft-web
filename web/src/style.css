@@ -89,6 +89,11 @@ input:not([type]), input[type="text"], select, button {
 #old-id, #new-id { font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; }
 button { cursor: pointer; background: var(--accent); color: #fff; border-color: var(--accent); }
 button:hover { filter: brightness(1.08); }
+button:disabled { opacity: 0.5; cursor: progress; filter: none; }
+.engine-status { color: var(--muted); font-size: 0.85rem; }
+.empty-state { color: var(--muted); border: 1px dashed var(--border); border-radius: 12px; padding: 20px 16px; }
+.empty-state p { margin: 0 0 6px; }
+.empty-state p:last-child { margin: 0; }
 .status { margin: 10px 0 0; min-height: 1.5em; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
 
 .examples, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0; }
@@ -120,7 +125,7 @@ button:hover { filter: brightness(1.08); }
 .sev-warning .sev { color: var(--warning); }
 .sev-info .sev { color: var(--info); }
 .rule a { color: var(--accent); font-family: ui-monospace, Menlo, monospace; }
-.subject code { font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.subject code { font-family: ui-monospace, Menlo, monospace; overflow-wrap: break-word; }
 .msg { min-width: 14em; }
 
 footer { color: var(--muted); padding-top: 32px; padding-bottom: 40px; font-size: 0.9rem; }
