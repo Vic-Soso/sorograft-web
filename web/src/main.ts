@@ -44,6 +44,13 @@ export function normaliseContractId(raw: string): string {
   return isWasmHash(s) ? s.toLowerCase() : s.toUpperCase();
 }
 
+/** Decodes base64 (standard or URL-safe, whitespace ignored) to bytes. */
+export function decodeBase64(text: string): Uint8Array {
+  const clean = text.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(clean);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+
 /** Extra facts about a fetched build, shown after its size. */
 interface Detail {
   hash?: string;
@@ -65,7 +72,26 @@ function setBuild(side: Side, bytes: Uint8Array, label: string, detail: Detail =
   // The full hash, to compare with an explorer or an upgrade proposal.
   status.title = detail.hash ? `wasm hash ${detail.hash}` : "";
   $(`#${side}-panel`).classList.add("loaded");
+  $(`#${side}-clear`).hidden = false;
   void run();
+}
+
+/** Unloads one side: its status, its inputs and the result go back to empty. */
+function clearBuild(side: Side): void {
+  builds[side] = null;
+  const status = $(`#${side}-status`);
+  status.textContent = "";
+  status.title = "";
+  $(`#${side}-panel`).classList.remove("loaded");
+  $(`#${side}-clear`).hidden = true;
+  $<HTMLInputElement>(`#${side}-file`).value = "";
+  $<HTMLInputElement>(`#${side}-id`).value = "";
+  $<HTMLTextAreaElement>(`#${side}-b64`).value = "";
+  lastReport = null;
+  $("#download").hidden = true;
+  renderEmptyState($("#result"));
+  // The button just vanished; keep keyboard users in the same panel.
+  $<HTMLInputElement>(`#${side}-file`).focus();
 }
 
 async function run(): Promise<void> {
@@ -122,6 +148,17 @@ function wireSide(side: Side): void {
       setBuild(side, fetched.wasm, `${what} (${net})`, { hash: fetched.hash, host: fetched.host });
     } catch (err) {
       status.textContent = (err as Error).message;
+    }
+  });
+  $(`#${side}-clear`).addEventListener("click", () => clearBuild(side));
+  $(`#${side}-paste`).addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = $<HTMLTextAreaElement>(`#${side}-b64`).value;
+    if (!text.trim()) return;
+    try {
+      setBuild(side, decodeBase64(text), "pasted base64");
+    } catch {
+      $(`#${side}-status`).textContent = "pasted text: not valid base64";
     }
   });
   $<HTMLSelectElement>(`#${side}-net`).addEventListener("change", (e) => {
