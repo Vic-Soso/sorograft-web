@@ -219,3 +219,16 @@ window.addEventListener("afterprint", () => {
   closedForPrint.forEach((d) => (d.open = false));
   closedForPrint = [];
 });
+
+/** Exchanges the two loaded builds, with their status lines, and re-runs. */
+function swapBuilds(): void {
+  if (!builds.old || !builds.new) return;
+  [builds.old, builds.new] = [builds.new, builds.old];
+  const a = $("#old-status");
+  const b = $("#new-status");
+  [a.textContent, b.textContent] = [b.textContent, a.textContent];
+  [a.title, b.title] = [b.title, a.title];
+  void run();
+}
+
+$("#swap").addEventListener("click", swapBuilds);
