@@ -79,6 +79,7 @@ function setBuild(side: Side, bytes: Uint8Array, label: string, detail: Detail =
 /** Unloads one side: its status, its inputs and the result go back to empty. */
 function clearBuild(side: Side): void {
   builds[side] = null;
+  $<HTMLButtonElement>("#swap").disabled = true;
   const status = $(`#${side}-status`);
   status.textContent = "";
   status.title = "";
@@ -96,6 +97,7 @@ function clearBuild(side: Side): void {
 
 async function run(): Promise<void> {
   const out = $("#result");
+  $<HTMLButtonElement>("#swap").disabled = !builds.old || !builds.new;
   if (!builds.old || !builds.new) return;
   const engine = await enginePromise;
   try {
