@@ -234,3 +234,29 @@ function swapBuilds(): void {
 }
 
 $("#swap").addEventListener("click", swapBuilds);
+
+// Theme: follows the system until the toggle is used, then remembered.
+const THEME_KEY = "sorograft.theme";
+function applyTheme(theme: "light" | "dark"): void {
+  document.documentElement.dataset.theme = theme;
+  $("#theme-toggle").textContent = theme === "dark" ? "Light theme" : "Dark theme";
+}
+{
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(THEME_KEY);
+  } catch {
+    // Storage blocked: follow the system theme.
+  }
+  const systemDark = matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(saved === "light" || saved === "dark" ? saved : systemDark ? "dark" : "light");
+  $("#theme-toggle").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // Works for this visit only.
+    }
+  });
+}
