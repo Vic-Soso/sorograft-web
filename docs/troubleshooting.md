@@ -12,7 +12,7 @@ Either the contract is on another network or its instance entry has been archive
 **"this is a Stellar Asset Contract"**
 Stellar Asset Contracts are built into the protocol and have no wasm, so there is nothing to compare.
 
-**"could not reach https://…"**
+**`could not reach https://…`**
 You're offline, or the RPC server doesn't allow browser requests (CORS). Try another provider.
 
 **A change I made is not reported**
