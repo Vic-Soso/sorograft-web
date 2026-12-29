@@ -63,7 +63,7 @@ Mainnet needs a custom RPC URL from a provider; see [docs/configuration.md](docs
 
 ## Docs
 
-[Install](docs/install.md) · [Configuration](docs/configuration.md) · [Troubleshooting](docs/troubleshooting.md) · modules: [engine](docs/modules/engine.md), [rpc](docs/modules/rpc.md), [ui](docs/modules/ui.md), [report](docs/modules/report.md), [dx](docs/modules/dx.md). The rules themselves are documented in sorograft's [rules.md](https://github.com/sorograft-labs/sorograft/blob/main/docs/rules.md).
+[Install](docs/install.md) · [Configuration](docs/configuration.md) · [Troubleshooting](docs/troubleshooting.md) · [Embedding the engine](docs/embedding.md) · modules: [engine](docs/modules/engine.md), [rpc](docs/modules/rpc.md), [ui](docs/modules/ui.md), [report](docs/modules/report.md), [dx](docs/modules/dx.md). The rules themselves are documented in sorograft's [rules.md](https://github.com/sorograft-labs/sorograft/blob/main/docs/rules.md).
 
 ## Contributing
 

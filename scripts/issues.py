@@ -4,7 +4,7 @@
     python3 -B scripts/issues.py md   > ISSUES.md
     python3 -B scripts/issues.py json > issues.json   (used to file them)
 
-GitHub number = position in ISSUES + FIRST - 1. Inside issue text, `#@N`
+GitHub number = position in ISSUES + FIRST - 1, skipping the numbers in SKIPPED. Inside issue text, `#@N`
 refers to the Nth entry and is rendered as its GitHub number.
 """
 import json
@@ -281,8 +281,16 @@ ISSUES = [
      "Publish `engine.wasm` plus a small typed loader (the `Engine` class from `web/src/engine.ts`) as an npm package from a release workflow with provenance (`npm publish --provenance`). No install scripts.",
      "Package installs and runs the smoke test from a clean project; release workflow documented. Maintainers set up the npm token."),
 ]
+# GitHub numbers taken by pull requests while the backlog was being filed.
+SKIPPED = [62]
+
+
 def num(i):  # 1-based index -> GitHub number
-    return FIRST + i - 1
+    n = FIRST + i - 1
+    for s in SKIPPED:
+        if n >= s:
+            n += 1
+    return n
 
 def expand(text):
     return re.sub(r"#@(\d+)", lambda m: f"#{num(int(m.group(1)))}", text)

@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>sorograft web</title>
     <meta name="description" content="Check a Soroban contract upgrade for breaking storage, interface and event changes, in your browser." />
+    <meta name="theme-color" content="#6b3fd4" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <!-- Link previews. URLs are absolute because crawlers need them; they
+         point at the GitHub Pages address the deploy workflow publishes to. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="sorograft: will this Soroban upgrade break the deployed contract?" />
+    <meta property="og:description" content="Compare the live build with its replacement for breaking storage, interface and event changes. Runs in your browser." />
+    <meta property="og:url" content="https://sorograft-labs.github.io/sorograft-web/" />
+    <meta property="og:image" content="https://sorograft-labs.github.io/sorograft-web/og.svg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <header>
@@ -22,8 +34,8 @@
             <span>Drop a <code>.wasm</code> here or choose a file</span>
           </label>
           <form id="old-fetch" class="fetch">
-            <span class="or">or fetch it by contract ID</span>
-            <input id="old-id" placeholder="C…" spellcheck="false" autocomplete="off" aria-label="Deployed contract ID" />
+            <span class="or">or fetch it by contract ID or wasm hash</span>
+            <input id="old-id" placeholder="C… or wasm hash" spellcheck="false" autocomplete="off" aria-label="Deployed contract ID or wasm hash" />
             <div class="row">
               <select id="old-net" aria-label="Network">
                 <option value="testnet">Testnet</option>
@@ -33,7 +45,17 @@
             </div>
             <input id="old-rpc" placeholder="https://your-rpc.example" hidden aria-label="RPC URL" />
           </form>
-          <p class="status" id="old-status" aria-live="polite"></p>
+          <details class="paste">
+            <summary>or paste it as base64</summary>
+            <form id="old-paste">
+              <textarea id="old-b64" rows="3" spellcheck="false" placeholder="AGFzbQEAAAA…" aria-label="The deployed build as base64"></textarea>
+              <button type="submit">Load</button>
+            </form>
+          </details>
+          <div class="status-row">
+            <p class="status" id="old-status" aria-live="polite"></p>
+            <button type="button" class="clear" id="old-clear" hidden aria-label="Clear the deployed build">Clear</button>
+          </div>
         </div>
 
         <div class="panel" id="new-panel">
@@ -43,8 +65,8 @@
             <span>Drop a <code>.wasm</code> here or choose a file</span>
           </label>
           <form id="new-fetch" class="fetch">
-            <span class="or">or fetch it by contract ID</span>
-            <input id="new-id" placeholder="C…" spellcheck="false" autocomplete="off" aria-label="New contract ID" />
+            <span class="or">or fetch it by contract ID or wasm hash</span>
+            <input id="new-id" placeholder="C… or wasm hash" spellcheck="false" autocomplete="off" aria-label="New contract ID or wasm hash" />
             <div class="row">
               <select id="new-net" aria-label="Network">
                 <option value="testnet">Testnet</option>
@@ -54,7 +76,17 @@
             </div>
             <input id="new-rpc" placeholder="https://your-rpc.example" hidden aria-label="RPC URL" />
           </form>
-          <p class="status" id="new-status" aria-live="polite"></p>
+          <details class="paste">
+            <summary>or paste it as base64</summary>
+            <form id="new-paste">
+              <textarea id="new-b64" rows="3" spellcheck="false" placeholder="AGFzbQEAAAA…" aria-label="The new build as base64"></textarea>
+              <button type="submit">Load</button>
+            </form>
+          </details>
+          <div class="status-row">
+            <p class="status" id="new-status" aria-live="polite"></p>
+            <button type="button" class="clear" id="new-clear" hidden aria-label="Clear the new build">Clear</button>
+          </div>
         </div>
       </section>
 
@@ -62,12 +94,26 @@
         <span>No contract handy? Try the example vault:</span>
         <button type="button" data-example="vault-v2-safe">Safe upgrade</button>
         <button type="button" data-example="vault-v2-breaking">Breaking upgrade</button>
+        <span class="engine-status" id="engine-status" aria-live="polite"></span>
       </section>
 
       <section class="controls">
         <label><input type="checkbox" id="show-info" /> Show additions</label>
         <button type="button" id="download" hidden>Download JSON report</button>
       </section>
+
+      <details class="legend" id="legend">
+        <summary>What the severities mean</summary>
+        <dl>
+          <dt class="sev-breaking">breaking</dt>
+          <dd>Something that works today stops working after the upgrade: stored data no longer decodes, or existing calls fail.</dd>
+          <dt class="sev-warning">warning</dt>
+          <dd>It still works on chain, but clients, generated bindings or dashboards need attention.</dd>
+          <dt class="sev-info">info</dt>
+          <dd>Additive and safe: new functions, error codes or events.</dd>
+        </dl>
+        <p>The verdict is <strong>breaking</strong> if any finding is, <strong>needs attention</strong> if the worst is a warning, and <strong>compatible</strong> otherwise. Each rule is explained in <a href="https://github.com/sorograft-labs/sorograft/blob/main/docs/rules.md">sorograft's rules</a>.</p>
+      </details>
 
       <section id="result" aria-live="polite"></section>
     </main>

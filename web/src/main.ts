@@ -1,7 +1,7 @@
 import "./style.css";
-import { Engine, type Report } from "./engine";
-import { NETWORKS, fetchContractWasm } from "./rpc";
-import { renderError, renderReport } from "./render";
+import { Engine, MAX_WASM_BYTES, type Report } from "./engine";
+import { NETWORKS, fetchWasm, isWasmHash, rememberRpc, rememberedRpc, rpcHost } from "./rpc";
+import { renderEmptyState, renderError, renderReport } from "./render";
 
 type Side = "old" | "new";
 
@@ -9,16 +9,89 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)
 const builds: Record<Side, { bytes: Uint8Array; label: string } | null> = { old: null, new: null };
 let lastReport: Report | null = null;
 
-const enginePromise = Engine.load().catch((e: Error) => {
-  renderError($("#result"), e.message);
-  throw e;
-});
+// Controls that need the engine stay disabled until it has loaded.
+const engineControls = () =>
+  document.querySelectorAll<HTMLButtonElement>("[data-example], .fetch button");
+engineControls().forEach((b) => (b.disabled = true));
+$("#engine-status").textContent = "Loading the sorograft engine…";
 
-function setBuild(side: Side, bytes: Uint8Array, label: string): void {
+const enginePromise = Engine.load().then(
+  (engine) => {
+    engineControls().forEach((b) => (b.disabled = false));
+    $("#engine-status").textContent = "";
+    return engine;
+  },
+  (e: Error) => {
+    $("#engine-status").textContent = "";
+    renderError($("#result"), e.message);
+    throw e;
+  },
+);
+
+const WASM_MAGIC = [0x00, 0x61, 0x73, 0x6d]; // "\0asm"
+
+/** Why a file can't be a contract build, or null if it might be one. */
+function rejectReason(bytes: Uint8Array): string | null {
+  if (bytes.length > MAX_WASM_BYTES) return "too large to be a Soroban contract";
+  if (bytes.length < 8 || WASM_MAGIC.some((b, i) => bytes[i] !== b)) return "not a wasm file";
+  return null;
+}
+
+/** Contract IDs are upper-case strkeys and wasm hashes lower-case hex;
+ * pasted ones often carry whitespace. */
+export function normaliseContractId(raw: string): string {
+  const s = raw.replace(/\s+/g, "");
+  return isWasmHash(s) ? s.toLowerCase() : s.toUpperCase();
+}
+
+/** Decodes base64 (standard or URL-safe, whitespace ignored) to bytes. */
+export function decodeBase64(text: string): Uint8Array {
+  const clean = text.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(clean);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+
+/** Extra facts about a fetched build, shown after its size. */
+interface Detail {
+  hash?: string;
+  host?: string;
+}
+
+function setBuild(side: Side, bytes: Uint8Array, label: string, detail: Detail = {}): void {
+  const reason = rejectReason(bytes);
+  if (reason) {
+    $(`#${side}-status`).textContent = `${label}: ${reason}`;
+    return;
+  }
   builds[side] = { bytes, label };
-  $(`#${side}-status`).textContent = `${label} · ${(bytes.length / 1024).toFixed(1)} KB`;
+  const status = $(`#${side}-status`);
+  const parts = [label, `${(bytes.length / 1024).toFixed(1)} KB`];
+  if (detail.hash) parts.push(`wasm ${detail.hash.slice(0, 12)}…`);
+  if (detail.host) parts.push(`from ${detail.host}`);
+  status.textContent = parts.join(" · ");
+  // The full hash, to compare with an explorer or an upgrade proposal.
+  status.title = detail.hash ? `wasm hash ${detail.hash}` : "";
   $(`#${side}-panel`).classList.add("loaded");
+  $(`#${side}-clear`).hidden = false;
   void run();
+}
+
+/** Unloads one side: its status, its inputs and the result go back to empty. */
+function clearBuild(side: Side): void {
+  builds[side] = null;
+  const status = $(`#${side}-status`);
+  status.textContent = "";
+  status.title = "";
+  $(`#${side}-panel`).classList.remove("loaded");
+  $(`#${side}-clear`).hidden = true;
+  $<HTMLInputElement>(`#${side}-file`).value = "";
+  $<HTMLInputElement>(`#${side}-id`).value = "";
+  $<HTMLTextAreaElement>(`#${side}-b64`).value = "";
+  lastReport = null;
+  $("#download").hidden = true;
+  renderEmptyState($("#result"));
+  // The button just vanished; keep keyboard users in the same panel.
+  $<HTMLInputElement>(`#${side}-file`).focus();
 }
 
 async function run(): Promise<void> {
@@ -26,10 +99,12 @@ async function run(): Promise<void> {
   if (!builds.old || !builds.new) return;
   const engine = await enginePromise;
   try {
-    const old = engine.inspect(builds.old.bytes);
-    const nw = engine.inspect(builds.new.bytes);
+    const old = engine.inspect("old", builds.old.bytes);
+    const nw = engine.inspect("new", builds.new.bytes);
     lastReport = engine.check(builds.old.bytes, builds.new.bytes);
-    renderReport(out, lastReport, { old, new: nw }, $<HTMLInputElement>("#show-info").checked);
+    renderReport(out, lastReport, { old, new: nw }, $<HTMLInputElement>("#show-info").checked, (rule) =>
+      engine.explain(rule),
+    );
     $("#download").hidden = false;
   } catch (e) {
     lastReport = null;
@@ -59,21 +134,40 @@ function wireSide(side: Side): void {
 
   $(`#${side}-fetch`).addEventListener("submit", async (e) => {
     e.preventDefault();
-    const id = $<HTMLInputElement>(`#${side}-id`).value.trim();
+    const idInput = $<HTMLInputElement>(`#${side}-id`);
+    const id = normaliseContractId(idInput.value);
+    idInput.value = id;
     const net = $<HTMLSelectElement>(`#${side}-net`).value;
     const rpc = net === "custom" ? $<HTMLInputElement>(`#${side}-rpc`).value.trim() : NETWORKS[net];
     const status = $(`#${side}-status`);
     if (!id || !rpc) return;
-    status.textContent = "Fetching from the network…";
     try {
       const engine = await enginePromise;
-      setBuild(side, await fetchContractWasm(engine, id, rpc), `${id.slice(0, 6)}…${id.slice(-4)} (${net})`);
+      const what = isWasmHash(id) ? `code ${id.slice(0, 8)}…` : `${id.slice(0, 6)}…${id.slice(-4)}`;
+      status.textContent = `Fetching from ${rpcHost(rpc)}…`;
+      const fetched = await fetchWasm(engine, id, rpc);
+      if (net === "custom") rememberRpc(rpc);
+      setBuild(side, fetched.wasm, `${what} (${net})`, { hash: fetched.hash, host: fetched.host });
     } catch (err) {
       status.textContent = (err as Error).message;
     }
   });
+  $(`#${side}-clear`).addEventListener("click", () => clearBuild(side));
+  $(`#${side}-paste`).addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = $<HTMLTextAreaElement>(`#${side}-b64`).value;
+    if (!text.trim()) return;
+    try {
+      setBuild(side, decodeBase64(text), "pasted base64");
+    } catch {
+      $(`#${side}-status`).textContent = "pasted text: not valid base64";
+    }
+  });
   $<HTMLSelectElement>(`#${side}-net`).addEventListener("change", (e) => {
-    $(`#${side}-rpc`).hidden = (e.target as HTMLSelectElement).value !== "custom";
+    const rpcInput = $<HTMLInputElement>(`#${side}-rpc`);
+    rpcInput.hidden = (e.target as HTMLSelectElement).value !== "custom";
+    // Prefill the URL that last worked, on either side.
+    if (!rpcInput.hidden && !rpcInput.value) rpcInput.value = rememberedRpc();
   });
 }
 
@@ -84,6 +178,7 @@ async function loadExample(name: string): Promise<Uint8Array> {
 }
 
 for (const side of ["old", "new"] as const) wireSide(side);
+renderEmptyState($("#result"));
 
 async function showExample(name: string): Promise<void> {
   try {
@@ -112,4 +207,15 @@ $("#download").addEventListener("click", () => {
   a.download = "sorograft-report.json";
   a.click();
   URL.revokeObjectURL(a.href);
+});
+
+// Collapsed sections don't print; open them for the printout and restore after.
+let closedForPrint: HTMLDetailsElement[] = [];
+window.addEventListener("beforeprint", () => {
+  closedForPrint = Array.from(document.querySelectorAll<HTMLDetailsElement>("#result details:not([open])"));
+  closedForPrint.forEach((d) => (d.open = true));
+});
+window.addEventListener("afterprint", () => {
+  closedForPrint.forEach((d) => (d.open = false));
+  closedForPrint = [];
 });

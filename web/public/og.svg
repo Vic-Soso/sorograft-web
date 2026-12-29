@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#6b3fd4"/>
+  <g font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#fff">
+    <text x="80" y="200" font-size="96" font-weight="700" letter-spacing="-2">sorograft</text>
+    <text x="80" y="290" font-size="44" opacity="0.92">Will this Soroban upgrade break</text>
+    <text x="80" y="350" font-size="44" opacity="0.92">the deployed contract?</text>
+    <text x="80" y="540" font-size="30" opacity="0.75">Storage, interface and event checks, in your browser</text>
+  </g>
+  <g transform="translate(860 160)">
+    <rect width="110" height="220" rx="16" fill="#fff" opacity="0.55"/>
+    <rect x="170" width="110" height="220" rx="16" fill="#fff"/>
+    <path d="M110 110h60" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+  </g>
+</svg>

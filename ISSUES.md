@@ -18,7 +18,7 @@ Biggest impact: **#17** and **#7**.
 | Module 2 — RPC (`web/src/rpc.ts`) | 14–25 | 6 | 5 | 1 |
 | Module 3 — UI (`web/index.html, web/src/main.ts, web/src/style.css`) | 26–38 | 8 | 4 | 1 |
 | Module 4 — Report (`web/src/render.ts`) | 39–51 | 7 | 5 | 1 |
-| Module 5 — DX, CI & docs (`docs/, scripts/, fixtures/, .github/`) | 52–62 | 6 | 4 | 1 |
+| Module 5 — DX, CI & docs (`docs/, scripts/, fixtures/, .github/`) | 52–63 | 6 | 4 | 1 |
 
 ## Module 1 — Engine
 
@@ -145,4 +145,4 @@ Paths: `docs/, scripts/, fixtures/, .github/` · label `module:dx`
 
 ### high
 
-- **[#62](https://github.com/sorograft-labs/sorograft-web/issues/62) Publish the engine as an npm package** (enhancement). Other tools (Stellar Lab plugins, VS Code extensions, explorers) could run the same checks, but the engine is only built inside this repo.
+- **[#63](https://github.com/sorograft-labs/sorograft-web/issues/63) Publish the engine as an npm package** (enhancement). Other tools (Stellar Lab plugins, VS Code extensions, explorers) could run the same checks, but the engine is only built inside this repo.
